@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if refresh %}<meta http-equiv="refresh" content="{{ refresh }}">{% endif %}
+  <title>{{ page_title or "Omicron" }} · Omicron</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/favicon.svg">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="/">
+      <span class="brand__mark">O</span>
+      <span><span class="brand__name">Omicron</span><span class="brand__tag">External attack surface intelligence</span></span>
+    </a>
+    {% if scan %}
+    <nav aria-label="Scan sections">
+      <ul class="nav-list">
+        {% for key, name in views.items() %}
+        <li><a class="nav-item{% if view == key %} is-active{% endif %}" href="/scans/{{ scan.id }}/{{ key }}">{{ name }}<span class="nav-item__count">{{ counts[key] }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
+    {% if user %}
+    <section class="posture">
+      <h2>Signed in</h2>
+      <dl>
+        <div><dt>User</dt><dd>{{ user.username }}</dd></div>
+        <div><dt>Role</dt><dd>{{ user.role }}</dd></div>
+        <div><dt>Mode</dt><dd>Passive only</dd></div>
+      </dl>
+      {% if user.role == "admin" %}<a class="nav-item" href="/users">Users</a>{% endif %}
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="button button--ghost button--small" type="submit">Log out</button>
+      </form>
+    </section>
+    {% endif %}
+  </aside>
+  <div class="main-column">
+    <header class="topbar">
+      <div class="topbar__scope">
+        <span class="topbar__label">Current scope</span>
+        <span class="topbar__domain">{{ scan.rootDomain if scan else (job.rootDomain if job else "None selected") }}</span>
+      </div>
+      <div class="topbar__flags">
+        <span class="flag flag--passive">PASSIVE MODE</span>
+        {% if scan and scan.dataOrigin == "SYNTHETIC" %}<span class="flag flag--demo">DEMO DATA</span>{% endif %}
+      </div>
+    </header>
+    {% if scan and scan.dataOrigin == "SYNTHETIC" %}
+    <p class="synthetic-strip"><strong>DEMO DATA</strong><span>Fictional organization from demo_data/. Reserved names and documentation IPs only.</span></p>
+    {% endif %}
+    <main class="content" id="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

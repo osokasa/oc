@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "macros.html" import severity, search_form %}
+{% set page_title = "Changes" %}
+{% block content %}
+<div class="view-header"><div><h1>Changes</h1><p>Compared with the previous scan of {{ scan.rootDomain }}. If a source was down, missing things are "not confirmed", not "removed".</p></div>
+  <div class="view-header__tools">{{ search_form(query, "Search change") }}</div></div>
+{% if not results.comparedWithScanId %}<p class="notice">This is the first scan of this domain, so there is nothing to compare yet.</p>{% endif %}
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Severity</th><th>Change</th><th>Target</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for alert in rows %}
+    <tr><td>{{ severity(alert.severity) }}</td><td>{{ alert.title }}<div class="muted small">{{ alert.type }}</div></td><td class="mono">{{ alert.target }}</td><td>{{ alert.detail }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">No changes.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

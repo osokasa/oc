@@ -1,0 +1,46 @@
+# Threat model
+
+## What we protect
+
+| Asset | Why it matters |
+|---|---|
+| Scan results | a ready-made attack map of a company (open RDP, old admin panels) |
+| API keys in `.env` | someone could use our quotas or our identity at the providers |
+| User accounts and sessions | whoever logs in sees all results |
+| The scanned targets | Omicron must never become an attack tool against them |
+
+## Data flow and trust boundaries
+
+```
+User browser --HTTPS--> Omicron (FastAPI) --HTTPS--> public APIs (crt.sh, Netlas, Shodan, Censys, OTX, NVD, KEV,
+     ^                       |                                  AbuseIPDB, URLhaus, Pulsedive, VirusTotal, Groq)
+     |                       +--> SQLite file (users, scans)
+  boundary 1: user input     +--> subfinder program (optional)
+                             boundary 2: provider answers are untrusted
+```
+
+## STRIDE
+
+| Threat | Example | Control in Omicron | Status |
+|---|---|---|---|
+| **S**poofing | someone uses the dashboard without an account | login on every page/API, scrypt hashes, lockout after 5 wrong passwords, signed session cookie | done |
+| **T**ampering | a changed cookie gives the admin role | cookie is signed with `SESSION_SECRET`; the role is read from the database, not from the cookie | done |
+| Tampering | another site submits our forms (CSRF) | CSRF token on every form and API POST, `SameSite=Lax` | done |
+| Tampering | SQL injection through a domain name | domain validation + `?` placeholders only | done |
+| **R**epudiation | "I did not start that scan" | every scan stores `startedBy`; logins and scans are logged | done |
+| **I**nformation disclosure | results read over the network | HTTPS + HSTS; `Cache-Control: no-store` | done (self-signed on a laptop) |
+| Information disclosure | keys leak through logs, git or error messages | keys only in `.env`; fixed error texts without URLs; tests empty all keys | done |
+| Information disclosure | XSS steals the session | Jinja2 escaping, strict CSP without scripts, `HttpOnly` cookie | done |
+| Information disclosure | data sent to the AI provider | only finding titles, scores and reasons; only on button press | accepted risk, documented |
+| **D**enial of service | many scans exhaust API quotas | 10 scans per 10 minutes per user, one running scan per domain, per-scan lookup limits, timeouts | done |
+| **E**levation of privilege | a viewer starts scans or creates users | `require_role` on the server for every write action | done |
+| Abuse of the tool | scanning a company without permission | passive only (no packets to targets), analysts limited to `SCOPE_ALLOWLIST`, private IPs never looked up | done |
+| Untrusted provider data | a provider returns broken or hostile data | parsers keep only expected fields; future times are dropped; HTML escaped on display; redirects blocked | done |
+| Command injection | domain passed to subfinder | validated domain, argument list, no shell | done |
+
+## Not done yet (honest list)
+
+- No multi-factor login; no password reset by e-mail (an admin creates accounts).
+- SQLite file is not encrypted at rest: keep the server disk protected.
+- Rate limits are kept in memory: they reset when the server restarts.
+- On a laptop the HTTPS certificate is self-signed; a real deployment needs a CA certificate.

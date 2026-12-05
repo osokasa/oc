@@ -1,0 +1,29 @@
+{
+  "_note": "Modul A test nümunələri. Real hədəf deyil, brend: kapital.az. expected=accept|reject",
+  "cases": [
+    {"input": "kapital.az", "expected": "accept", "reason": "valid root domain"},
+    {"input": "KAPITAL.AZ", "expected": "accept", "normalized": "kapital.az", "reason": "lowercase normalizasiya"},
+    {"input": " kapital.az ", "expected": "reject", "reason": "boşluq; ya trim, ya rədd, qərar Kənanda, amma ardıcıl olmalıdır"},
+    {"input": "https://kapital.az", "expected": "reject", "reason": "URL qəbul edilmir"},
+    {"input": "kapital.az/login", "expected": "reject", "reason": "path"},
+    {"input": "kapital.az:8080", "expected": "reject", "reason": "port"},
+    {"input": "192.0.2.10", "expected": "reject", "reason": "IP"},
+    {"input": "localhost", "expected": "reject", "reason": "localhost"},
+    {"input": "127.0.0.1", "expected": "reject", "reason": "loopback"},
+    {"input": "10.0.0.5", "expected": "reject", "reason": "private IP"},
+    {"input": "169.254.169.254", "expected": "reject", "reason": "metadata endpoint (SSRF)"},
+    {"input": "", "expected": "reject", "reason": "boş"},
+    {"input": "*.kapital.az", "expected": "reject", "reason": "wildcard root domain kimi qəbul edilmir"},
+    {"input": "kapital", "expected": "reject", "reason": "TLD yoxdur"},
+    {"input": "kapital..az", "expected": "reject", "reason": "ardıcıl nöqtə"},
+    {"input": "-kapital.az", "expected": "reject", "reason": "tire ilə başlayır"},
+    {"input": "kapital.az.evil.com", "expected": "accept_as_other_domain", "reason": "root domain evil.com-dur, kapital.az təşkilatının asseti SAYILMIR"},
+    {"input": "evil-kapital.az", "expected": "accept_as_other_domain", "reason": "ayrı domen, kapital.az-in subdomeni deyil"},
+    {"input": "kapitаl.az", "expected": "reject_or_punycode", "reason": "kiril 'а' var; ya rədd, ya xn--kapitl-7nf.az kimi göstərilir, orijinal kimi qəbul edilməməlidir"},
+    {"input": "xn--kapitl-7nf.az", "expected": "accept_with_idn_warning", "reason": "punycode, IDN xəbərdarlığı ilə"},
+    {"input": "a.b.c.kapital.az", "expected": "accept_as_subdomain_of_kapital.az", "reason": "in-scope subdomain"},
+    {"input": "kapital.az\n", "expected": "reject", "reason": "newline injection"},
+    {"input": "kapital.az; rm -rf /", "expected": "reject", "reason": "command injection cəhdi"},
+    {"input": "<script>alert(1)</script>.az", "expected": "reject", "reason": "XSS cəhdi"}
+  ]
+}

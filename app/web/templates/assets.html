@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "macros.html" import pill, chips, confidence, search_form %}
+{% set page_title = "Assets" %}
+{% block content %}
+<div class="view-header"><div><h1>Assets</h1><p>Hostnames that belong to {{ scan.rootDomain }}, and why we think so.</p></div>
+  <div class="view-header__tools">{{ search_form(query, "Search host, source, IP") }}</div></div>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Hostname</th><th>Type</th><th>Owner</th><th>Link</th><th>Confidence</th><th>Sources</th><th>IP addresses</th></tr></thead>
+  <tbody>
+  {% for asset in rows %}
+    <tr id="{{ asset.id }}"><td class="mono">{{ asset.hostname }}</td><td>{{ label(asset.assetType) }}</td><td>{{ label(asset.ownership) }}</td>
+      <td>{{ pill(asset.relationshipStatus) }}<div class="muted small">{{ asset.relationshipEvidence }}</div></td>
+      <td>{{ confidence(asset.confidenceScore, asset.confidence) }}</td><td>{{ chips(asset.sources) }}</td>
+      <td class="mono">{{ asset.ipAddresses|join(", ") or "-" }}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Nothing matches.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

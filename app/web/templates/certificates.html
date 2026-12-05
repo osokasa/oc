@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import pill, chips, search_form %}
+{% set page_title = "Certificates" %}
+{% block content %}
+<div class="view-header"><div><h1>Certificates</h1><p>From Certificate Transparency logs. "New" = not in the previous scan.</p></div>
+  <div class="view-header__tools">{{ search_form(query, "Search name, issuer") }}</div></div>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Names</th><th>Issuer</th><th>Valid from</th><th>Valid to</th><th>Status</th><th>Whose</th><th>Sources</th></tr></thead>
+  <tbody>
+  {% for certificate in rows %}
+    <tr id="{{ certificate.id }}"><td class="mono">{{ certificate.dnsNames|join(", ") }}{% if certificate.isNew %} <span class="pill pill--accent">New</span>{% endif %}</td>
+      <td>{{ certificate.issuer }}</td><td class="mono">{{ short_time(certificate.notBefore) }}</td><td class="mono">{{ short_time(certificate.notAfter) }}</td>
+      <td>{{ pill(certificate.status) }}</td><td>{{ label(certificate.relation) }}</td><td>{{ chips(certificate.providers) }}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Nothing matches.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

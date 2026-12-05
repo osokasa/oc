@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "macros.html" import severity, risk, pill %}
+{% set page_title = scan.rootDomain %}
+{% block content %}
+<div class="view-header">
+  <div><h1>Overview</h1><p>Passive snapshot of {{ scan.rootDomain }}{% if results.aliases %} (with {{ results.aliases|join(", ") }}){% endif %}.</p></div>
+  <div class="view-header__tools">
+    <a class="button button--ghost button--small" href="/scans/{{ scan.id }}/export/csv">Download findings (CSV)</a>
+    <a class="button button--ghost button--small" href="/scans/{{ scan.id }}/export/json">Download all (JSON)</a>
+  </div>
+</div>
+
+{% if scan.status == "PARTIAL" %}
+<p class="notice notice--warn">Some sources did not answer, so the results may be incomplete. See "Source status".</p>
+{% endif %}
+
+<div class="kpi-row">
+  <a class="kpi" href="/scans/{{ scan.id }}/assets"><span class="kpi__label">Assets</span><span class="kpi__value">{{ summary.assets }}</span>
+    <span class="kpi__detail">{{ summary.confirmed }} confirmed{% if summary.thirdParty %}, {{ summary.thirdParty }} third-party names{% endif %}</span></a>
+  <a class="kpi" href="/scans/{{ scan.id }}/services"><span class="kpi__label">Open services</span><span class="kpi__value">{{ summary.services }}</span>
+    <span class="kpi__detail">{{ summary.timeUnknown }} old or without a time</span></a>
+  <a class="kpi" href="/scans/{{ scan.id }}/lookalikes"><span class="kpi__label">Lookalike domains</span><span class="kpi__value">{{ summary.lookalikes }}</span>
+    <span class="kpi__detail">{{ summary.lookalikesWithEvidence }} really exist</span></a>
+  <a class="kpi kpi--alert" href="/scans/{{ scan.id }}/findings"><span class="kpi__label">High-priority findings</span><span class="kpi__value">{{ summary.highPriority }}</span>
+    <span class="kpi__detail">{{ summary.bySeverity.CRITICAL }} critical, {{ summary.bySeverity.HIGH }} high of {{ summary.findings }}</span></a>
+</div>
+
+<div class="overview-grid">
+  <div class="overview-main">
+    <section class="panel">
+      <div class="panel__header"><h2>Priority findings</h2><a class="button button--ghost button--small" href="/scans/{{ scan.id }}/findings">All findings</a></div>
+      {% if results.findings %}
+      <ol class="priority-list">
+        {% for finding in results.findings[:6] %}
+        <li><a class="priority-item" href="/scans/{{ scan.id }}/findings#{{ finding.id }}">
+          {{ risk(finding.riskScore, finding.severity) }}
+          <span class="priority-item__body"><span class="priority-item__title">{{ finding.title }}</span><span class="priority-item__target mono">{{ finding.target }}</span></span>
+          {{ severity(finding.severity) }}
+        </a></li>
+        {% endfor %}
+      </ol>
+      {% else %}<p class="muted">No risky service or lookalike was found.</p>{% endif %}
+    </section>
+
+    <section class="panel" id="ai">
+      <div class="panel__header"><h2>AI action plan</h2></div>
+      {% if ai_error %}<p class="form-error" role="alert">{{ ai_error }}</p>{% endif %}
+      {% if ai %}
+        <p class="ai-text">{{ ai.summary }}</p>
+        <p class="muted small">{{ ai.model }}, {{ short_time(ai.generatedAt) }}. Written by an AI from the findings above: check it before acting.</p>
+      {% else %}<p class="muted">Ask the AI to turn the findings into a short "fix this first" plan. Only finding titles, scores and reasons are sent.</p>{% endif %}
+      {% if can_write %}
+      <form method="post" action="/scans/{{ scan.id }}/ai" class="inline-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <select name="language" aria-label="Answer language"><option value="en">English</option><option value="az">Azərbaycanca</option></select>
+        <button class="button button--secondary button--small" type="submit">{{ "Ask again" if ai else "Ask AI what to fix first" }}</button>
+      </form>
+      {% endif %}
+    </section>
+
+    {% if results.notes %}
+    <section class="panel">
+      <h2>Data quality notes</h2>
+      <ul class="text-list">{% for note in results.notes %}<li>{{ note }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="overview-side">
+    <section class="panel">
+      <div class="panel__header"><h2>Changes since previous scan</h2>
+        {% if results.comparedWithScanId %}<a class="button button--ghost button--small" href="/scans/{{ scan.id }}/changes">All</a>{% endif %}</div>
+      {% if not results.comparedWithScanId %}<p class="muted">First scan of this domain. Changes appear after the next scan.</p>
+      {% elif not results.alerts %}<p class="muted">Nothing changed.</p>
+      {% else %}
+      <ul class="compact-list">
+        {% for alert in results.alerts[:5] %}<li>{{ severity(alert.severity) }}<span>{{ alert.title }}</span><span class="mono muted">{{ alert.target }}</span></li>{% endfor %}
+        {% if results.alerts|length > 5 %}<li class="muted">and {{ results.alerts|length - 5 }} more</li>{% endif %}
+      </ul>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>Findings by severity</h2>
+      <ul class="severity-legend">
+        {% for name, count in summary.bySeverity.items() %}
+        <li><span class="legend-dot legend-dot--{{ name|lower }}"></span>{{ name|capitalize }}<meter min="0" max="{{ [summary.findings, 1]|max }}" value="{{ count }}"></meter><span class="severity-legend__count">{{ count }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Source status</h2>
+      <ul class="source-runs">
+        {% for run in scan.sourceRuns %}<li title="{{ run.detail or '' }}"><span>{{ run.source }}<br><span class="muted small">{{ run.detail or "" }}</span></span>{{ pill(run.status) }}</li>{% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Scan</h2>
+      <dl class="scan-meta">
+        <div><dt>ID</dt><dd class="mono">{{ scan.id }}</dd></div>
+        <div><dt>Status</dt><dd>{{ scan.status|capitalize }}</dd></div>
+        <div><dt>Data</dt><dd>{{ "Demo data" if scan.dataOrigin == "SYNTHETIC" else "Live passive APIs" }}</dd></div>
+        <div><dt>Started by</dt><dd>{{ scan.startedBy }}</dd></div>
+        <div><dt>Started</dt><dd>{{ short_time(scan.createdAt) }}</dd></div>
+        <div><dt>Finished</dt><dd>{{ short_time(scan.completedAt) }}</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

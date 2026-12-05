@@ -1,0 +1,16 @@
+# Security checklist (jury section 8.1) with evidence
+
+| # | Requirement | Status | How / where | Proof |
+|---|---|---|---|---|
+| 1 | No keys or tokens in the code | Yes | Keys only in `.env` (in `.gitignore`), read only by `app/config.py -> get_api_key()`. `.env.example` has empty values. No default user or password: accounts are made with `scripts/create_user.py` (password typed with `getpass`). | `git grep -nIE "(api[_-]?key\|token\|secret)\s*=\s*['\"][A-Za-z0-9]"` finds nothing; `tests/conftest.py` empties all keys |
+| 2 | Authentication on every non-public endpoint | Yes | Login page + signed session cookie (`app/security/sessions.py`). Every page and every `/api/v1` route depends on `require_user` / `require_role`. Only `/login`, `/static` and `/api/v1/health` are public. Passwords: scrypt with salt (`app/security/passwords.py`). 5 wrong passwords -> 10 minutes lock (`rate_limit.py`). | `tests/test_security.py`: `test_pages_need_login`, `test_api_needs_login`, `test_wrong_password_then_lockout` |
+| 3 | Authorization checked on the server | Yes | Roles admin / analyst / viewer, read from the database on every request. Viewer cannot scan; analysts only demo domains and `SCOPE_ALLOWLIST`; only admins manage users (`app/core/scope.py`, `require_role`). CSRF token on every form and API POST. | `test_viewer_cannot_start_scans`, `test_analyst_may_scan_demo_but_not_unapproved_live_domains`, `test_only_admin_manages_users`, `test_form_without_csrf_token_is_refused` |
+| 4 | Input is validated, database queries are parameterized | Yes | Domain and alias rules in `app/core/domain_check.py`; length limits on every form/JSON field; only the 7 known page names are accepted. Every SQL uses `?` placeholders (`app/core/database.py`). Jinja2 escapes all HTML; CSV export blocks formula injection. Subfinder runs without a shell. | `test_domain_check.py`, `test_qa_domain_cases.py` (24 jury cases), `test_html_in_data_is_escaped`, `test_csv_cells_cannot_start_a_formula` |
+| 5 | No sensitive data in logs | Yes | Logs contain user names, scan ids and domains only. Never passwords (a failed login logs only the address, not the typed name), never keys, never provider URLs (error messages are fixed texts). | `test_http_client.py` checks the key never appears in error messages |
+| 6 | Encrypted transport | Yes | `python run.py` serves HTTPS when `certs/` exists (`scripts/make_dev_cert.py` for a laptop; a real CA certificate on a server). HSTS header, cookie `Secure` on HTTPS, `HttpOnly`, `SameSite=Lax`. Every provider call is `https://`, TLS verified. | `test_session_cookie_is_http_only`; manual: `https://127.0.0.1:8443` answers with `Strict-Transport-Security` |
+| 7 | No known critical vulnerabilities in dependencies | Yes | Versions pinned in `requirements.txt`. `pip-audit -r requirements.txt`: **No known vulnerabilities found** (2026-12-05). `bandit -r app scripts run.py`: no issues. | run the two commands again before the demo |
+| 8 | Threat model document | Yes | `docs/THREAT_MODEL.md` | - |
+
+Extra hardening: Content-Security-Policy (no scripts at all, the pages use none), `X-Frame-Options: DENY`,
+`Cache-Control: no-store` for results, scan rate limit (10 per 10 minutes per user), automatic `/docs`
+pages turned off, private IPs never looked up, passive-only (no packets to the target).

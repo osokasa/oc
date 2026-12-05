@@ -1,0 +1,40 @@
+{% macro severity(value) %}<span class="severity severity--{{ value|lower }}"><span class="severity__mark"></span>{{ value|capitalize }}</span>{% endmacro %}
+
+{% macro risk(score, value) %}<span class="risk-score risk-score--{{ value|lower }}">{{ score }}</span>{% endmacro %}
+
+{% macro pill(value, text=None) %}<span class="pill pill--{{ tone(value) }}">{{ text or label(value) }}</span>{% endmacro %}
+
+{% macro chips(items) %}<span class="source-list">{% for item in items %}<span class="source-chip">{{ item }}</span>{% endfor %}</span>{% endmacro %}
+
+{% macro confidence(score, name) %}<span class="confidence"><meter min="0" max="1" low="0.4" high="0.7" optimum="1" value="{{ score }}"></meter>{{ name|capitalize }} ({{ score }})</span>{% endmacro %}
+
+{% macro search_form(query, placeholder, extra="") %}
+<form class="search-field" method="get">
+  <input type="search" name="q" value="{{ query }}" placeholder="{{ placeholder }}" maxlength="100" aria-label="Search">
+  {{ extra }}
+  <button class="button button--secondary button--small" type="submit">Filter</button>
+</form>
+{% endmacro %}
+
+{% macro rule_table(hits, total) %}
+<table class="rule-table">
+  <thead><tr><th>Rule</th><th>Why</th><th>Points</th><th>Confidence</th></tr></thead>
+  <tbody>
+  {% for hit in hits %}
+    <tr><th>{{ hit.ruleId }}</th><td>{{ hit.reason }}</td><td class="num">{{ "%+d"|format(hit.points) }}</td><td class="num">{{ "%+.2f"|format(hit.confidenceDelta) }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="2">Risk score (after caps)</th><td class="num">{{ total }}</td><td></td></tr></tfoot>
+</table>
+{% endmacro %}
+
+{% macro evidence(items) %}
+<ul class="evidence-list">
+  {% for item in items %}
+  <li>
+    <div class="evidence-list__meta"><span>{{ item.provider }}</span><span class="muted">seen {{ short_time(item.observedAt) }} · asked {{ short_time(item.retrievedAt) }}</span></div>
+    <p>{{ item.detail }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}

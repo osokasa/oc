@@ -1,0 +1,513 @@
+{
+  "note": "Fictional data for the demo domain northstar.example. Only reserved names (.example) and documentation IPs (RFC 5737) are used. Times are days before the scan, so the demo never gets old.",
+  "first_scan": {
+    "certificates": [
+      {
+        "serial": "ns-0001",
+        "commonName": "northstar.example",
+        "dnsNames": [
+          "northstar.example",
+          "www.northstar.example"
+        ],
+        "issuer": "Demo CA R1",
+        "issuedDaysAgo": 60,
+        "expiresInDays": 30,
+        "provider": "crt.sh"
+      },
+      {
+        "serial": "ns-0002",
+        "commonName": "*.cdn.northstar.example",
+        "dnsNames": [
+          "*.cdn.northstar.example"
+        ],
+        "issuer": "Demo CA R1",
+        "issuedDaysAgo": 40,
+        "expiresInDays": 50,
+        "provider": "crt.sh"
+      },
+      {
+        "serial": "ns-0003",
+        "commonName": "portal.northstar.example",
+        "dnsNames": [
+          "portal.northstar.example",
+          "mail.northstar.example"
+        ],
+        "issuer": "Demo CA R2",
+        "issuedDaysAgo": 20,
+        "expiresInDays": 70,
+        "provider": "Cert Spotter"
+      },
+      {
+        "serial": "ns-0004",
+        "commonName": "legacy-shop.northstar.example",
+        "dnsNames": [
+          "legacy-shop.northstar.example"
+        ],
+        "issuer": "Old Demo CA",
+        "issuedDaysAgo": 400,
+        "expiresInDays": -35,
+        "provider": "crt.sh"
+      },
+      {
+        "serial": "ns-0005",
+        "commonName": "admin.northstar.example",
+        "dnsNames": [
+          "admin.northstar.example",
+          "vpn.northstar.example"
+        ],
+        "issuer": "Demo CA R2",
+        "issuedDaysAgo": 10,
+        "expiresInDays": 20,
+        "provider": "Cert Spotter"
+      }
+    ],
+    "hosts": [
+      {
+        "hostname": "northstar.example",
+        "ip": "192.0.2.10",
+        "provider": "Shodan DNS",
+        "seenDaysAgo": 1
+      },
+      {
+        "hostname": "www.northstar.example",
+        "ip": "192.0.2.10",
+        "provider": "Shodan DNS",
+        "seenDaysAgo": 1
+      },
+      {
+        "hostname": "portal.northstar.example",
+        "ip": "192.0.2.11",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 3
+      },
+      {
+        "hostname": "mail.northstar.example",
+        "ip": "192.0.2.12",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 3
+      },
+      {
+        "hostname": "admin.northstar.example",
+        "ip": "192.0.2.20",
+        "provider": "Shodan DNS",
+        "seenDaysAgo": 2
+      },
+      {
+        "hostname": "vpn.northstar.example",
+        "ip": "192.0.2.21",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 5
+      },
+      {
+        "hostname": "files.northstar.example",
+        "ip": "192.0.2.30",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 40
+      },
+      {
+        "hostname": "old-portal.northstar.example",
+        "ip": "192.0.2.40",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 90
+      }
+    ],
+    "services": [
+      {
+        "ip": "192.0.2.10",
+        "port": 443,
+        "transport": "tcp",
+        "product": "nginx 1.24.0",
+        "cves": [],
+        "seenDaysAgo": 2,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.10",
+        "port": 80,
+        "transport": "tcp",
+        "product": "nginx 1.24.0",
+        "cves": [],
+        "seenDaysAgo": 2,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.11",
+        "port": 443,
+        "transport": "tcp",
+        "product": "Apache httpd 2.4.49",
+        "cves": [
+          "CVE-2021-41773"
+        ],
+        "seenDaysAgo": 4,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.12",
+        "port": 25,
+        "transport": "tcp",
+        "product": "Postfix smtpd",
+        "cves": [],
+        "seenDaysAgo": 6,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.20",
+        "port": 3389,
+        "transport": "tcp",
+        "product": "Remote Desktop Protocol",
+        "cves": [],
+        "seenDaysAgo": 1,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.21",
+        "port": 22,
+        "transport": "tcp",
+        "product": null,
+        "cves": [
+          "CVE-2023-38408"
+        ],
+        "seenDaysAgo": null,
+        "provider": "Shodan InternetDB"
+      },
+      {
+        "ip": "192.0.2.30",
+        "port": 445,
+        "transport": "tcp",
+        "product": "Samba smbd",
+        "cves": [],
+        "seenDaysAgo": 45,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.40",
+        "port": 110,
+        "transport": "tcp",
+        "product": "Dovecot pop3d",
+        "cves": [],
+        "seenDaysAgo": 80,
+        "provider": "Shodan"
+      }
+    ],
+    "cves": {
+      "CVE-2021-41773": {
+        "score": 7.5,
+        "summary": "Path traversal in Apache HTTP Server 2.4.49."
+      },
+      "CVE-2023-38408": {
+        "score": 9.8,
+        "summary": "Remote code execution in the OpenSSH ssh-agent PKCS#11 support."
+      }
+    },
+    "ipReputation": {},
+    "lookalikeChecks": {
+      "northstar-login.example": {
+        "issuer": "Free Demo CA",
+        "issuedDaysAgo": 8,
+        "reportedBy": []
+      },
+      "xn--nrthstar-nbh.example": {
+        "issuer": "Free Demo CA",
+        "issuedDaysAgo": 15,
+        "reportedBy": [
+          "OTX",
+          "URLhaus"
+        ]
+      }
+    },
+    "exploited": {
+      "CVE-2021-41773": {
+        "dateAdded": "2021-11-03",
+        "ransomware": true
+      }
+    }
+  },
+  "second_scan": {
+    "certificates": [
+      {
+        "serial": "ns-0001",
+        "commonName": "northstar.example",
+        "dnsNames": [
+          "northstar.example",
+          "www.northstar.example"
+        ],
+        "issuer": "Demo CA R1",
+        "issuedDaysAgo": 60,
+        "expiresInDays": 30,
+        "provider": "crt.sh"
+      },
+      {
+        "serial": "ns-0002",
+        "commonName": "*.cdn.northstar.example",
+        "dnsNames": [
+          "*.cdn.northstar.example"
+        ],
+        "issuer": "Demo CA R1",
+        "issuedDaysAgo": 40,
+        "expiresInDays": 50,
+        "provider": "crt.sh"
+      },
+      {
+        "serial": "ns-0003",
+        "commonName": "portal.northstar.example",
+        "dnsNames": [
+          "portal.northstar.example",
+          "mail.northstar.example"
+        ],
+        "issuer": "Demo CA R2",
+        "issuedDaysAgo": 20,
+        "expiresInDays": 70,
+        "provider": "Cert Spotter"
+      },
+      {
+        "serial": "ns-0004",
+        "commonName": "legacy-shop.northstar.example",
+        "dnsNames": [
+          "legacy-shop.northstar.example"
+        ],
+        "issuer": "Old Demo CA",
+        "issuedDaysAgo": 400,
+        "expiresInDays": -35,
+        "provider": "crt.sh"
+      },
+      {
+        "serial": "ns-0005",
+        "commonName": "admin.northstar.example",
+        "dnsNames": [
+          "admin.northstar.example",
+          "vpn.northstar.example"
+        ],
+        "issuer": "Demo CA R2",
+        "issuedDaysAgo": 10,
+        "expiresInDays": 20,
+        "provider": "Cert Spotter"
+      },
+      {
+        "serial": "ns-0006",
+        "commonName": "staging.northstar.example",
+        "dnsNames": [
+          "staging.northstar.example",
+          "dev-api.northstar.example"
+        ],
+        "issuer": "Free Demo CA",
+        "issuedDaysAgo": 1,
+        "expiresInDays": 89,
+        "provider": "Cert Spotter"
+      }
+    ],
+    "hosts": [
+      {
+        "hostname": "northstar.example",
+        "ip": "192.0.2.10",
+        "provider": "Shodan DNS",
+        "seenDaysAgo": 0
+      },
+      {
+        "hostname": "www.northstar.example",
+        "ip": "192.0.2.10",
+        "provider": "Shodan DNS",
+        "seenDaysAgo": 0
+      },
+      {
+        "hostname": "portal.northstar.example",
+        "ip": "192.0.2.11",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 1
+      },
+      {
+        "hostname": "mail.northstar.example",
+        "ip": "192.0.2.12",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 2
+      },
+      {
+        "hostname": "admin.northstar.example",
+        "ip": "192.0.2.20",
+        "provider": "Shodan DNS",
+        "seenDaysAgo": 1
+      },
+      {
+        "hostname": "vpn.northstar.example",
+        "ip": "192.0.2.21",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 4
+      },
+      {
+        "hostname": "files.northstar.example",
+        "ip": "192.0.2.30",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 41
+      },
+      {
+        "hostname": "staging.northstar.example",
+        "ip": "192.0.2.50",
+        "provider": "Shodan DNS",
+        "seenDaysAgo": 1
+      },
+      {
+        "hostname": "dev-api.northstar.example",
+        "ip": "192.0.2.51",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 1
+      },
+      {
+        "hostname": "db.northstar.example",
+        "ip": "198.51.100.7",
+        "provider": "OTX passive DNS",
+        "seenDaysAgo": 1
+      }
+    ],
+    "services": [
+      {
+        "ip": "192.0.2.10",
+        "port": 443,
+        "transport": "tcp",
+        "product": "nginx 1.24.0",
+        "cves": [],
+        "seenDaysAgo": 1,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.10",
+        "port": 80,
+        "transport": "tcp",
+        "product": "nginx 1.24.0",
+        "cves": [],
+        "seenDaysAgo": 1,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.11",
+        "port": 443,
+        "transport": "tcp",
+        "product": "Apache httpd 2.4.50",
+        "cves": [
+          "CVE-2021-41773",
+          "CVE-2021-42013"
+        ],
+        "seenDaysAgo": 1,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.12",
+        "port": 25,
+        "transport": "tcp",
+        "product": "Postfix smtpd",
+        "cves": [],
+        "seenDaysAgo": 3,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.20",
+        "port": 3389,
+        "transport": "tcp",
+        "product": "Remote Desktop Protocol",
+        "cves": [],
+        "seenDaysAgo": 1,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.21",
+        "port": 22,
+        "transport": "tcp",
+        "product": null,
+        "cves": [
+          "CVE-2023-38408"
+        ],
+        "seenDaysAgo": null,
+        "provider": "Shodan InternetDB"
+      },
+      {
+        "ip": "192.0.2.30",
+        "port": 445,
+        "transport": "tcp",
+        "product": "Samba smbd",
+        "cves": [],
+        "seenDaysAgo": 46,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "192.0.2.50",
+        "port": 443,
+        "transport": "tcp",
+        "product": "nginx 1.25.3",
+        "cves": [],
+        "seenDaysAgo": 1,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "198.51.100.7",
+        "port": 9200,
+        "transport": "tcp",
+        "product": "Elasticsearch 7.10.2",
+        "cves": [
+          "CVE-2021-22145"
+        ],
+        "seenDaysAgo": 1,
+        "provider": "Shodan"
+      },
+      {
+        "ip": "198.51.100.7",
+        "port": 6379,
+        "transport": "tcp",
+        "product": "Redis 6.0.9",
+        "cves": [],
+        "seenDaysAgo": 1,
+        "provider": "Shodan"
+      }
+    ],
+    "cves": {
+      "CVE-2021-41773": {
+        "score": 7.5,
+        "summary": "Path traversal in Apache HTTP Server 2.4.49."
+      },
+      "CVE-2021-42013": {
+        "score": 9.8,
+        "summary": "Path traversal and remote code execution in Apache HTTP Server 2.4.49 and 2.4.50."
+      },
+      "CVE-2023-38408": {
+        "score": 9.8,
+        "summary": "Remote code execution in the OpenSSH ssh-agent PKCS#11 support."
+      },
+      "CVE-2021-22145": {
+        "score": 6.5,
+        "summary": "Memory disclosure in Elasticsearch error messages."
+      }
+    },
+    "ipReputation": {
+      "198.51.100.7": 80
+    },
+    "lookalikeChecks": {
+      "northstar-login.example": {
+        "issuer": "Free Demo CA",
+        "issuedDaysAgo": 8,
+        "reportedBy": []
+      },
+      "xn--nrthstar-nbh.example": {
+        "issuer": "Free Demo CA",
+        "issuedDaysAgo": 15,
+        "reportedBy": [
+          "OTX",
+          "URLhaus"
+        ]
+      },
+      "northstar-pay.example": {
+        "issuer": "Free Demo CA",
+        "issuedDaysAgo": 1,
+        "reportedBy": [
+          "Pulsedive"
+        ]
+      }
+    },
+    "exploited": {
+      "CVE-2021-41773": {
+        "dateAdded": "2021-11-03",
+        "ransomware": true
+      },
+      "CVE-2021-42013": {
+        "dateAdded": "2021-11-03",
+        "ransomware": true
+      }
+    }
+  }
+}

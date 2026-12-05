@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "macros.html" import pill, chips, search_form %}
+{% set page_title = "Services" %}
+{% block content %}
+<div class="view-header"><div><h1>Open services</h1><p>Ports seen open by internet-scan indexes. "Seen" is when the source observed it; it is never replaced by the time we asked.</p></div>
+  <div class="view-header__tools">{{ search_form(query, "Search host, port, product, CVE") }}</div></div>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Host : port</th><th>Service</th><th>Kind</th><th>CVEs</th><th>Seen</th><th>Sources</th><th>Link</th><th>HSTS</th></tr></thead>
+  <tbody>
+  {% for service in rows %}
+    <tr><td class="mono">{{ service.hostname }}:{{ service.port }}<div class="muted small">{{ service.ip or "IP unknown" }}</div></td>
+      <td>{{ service.product or service.serviceName }}<div class="muted small">{{ service.protocol }}/{{ service.port }}</div></td>
+      <td>{{ label(service.context) }}</td>
+      <td>{% for cve in service.vulnerabilities %}<span class="pill pill--{{ 'danger' if cve in service.exploitedCves else 'warn' }}">{{ cve }}{% if cve in service.exploitedCves %} · KEV{% endif %}</span> {% endfor %}
+        {% if service.worstCvss %}<div class="muted small">worst CVSS {{ service.worstCvss }}</div>{% endif %}
+        {% if service.abuseScore %}<div class="muted small">AbuseIPDB {{ service.abuseScore }}/100</div>{% endif %}</td>
+      <td>{{ pill(service.freshness) }}<div class="muted small">{{ short_time(service.observedAt) }}</div></td>
+      <td>{{ chips(service.providers) }}</td><td>{{ label(service.attribution) }}</td>
+      <td>{{ "yes" if service.hsts == true else ("no" if service.hsts == false else "-") }}</td></tr>
+  {% else %}<tr><td colspan="8" class="muted">Nothing matches.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% set page_title = "Scanning" %}
+{% set refresh = 3 %}
+{% block content %}
+<section class="state-panel">
+  <h2>Running passive scan for {{ job.rootDomain }}</h2>
+  <p>Asking certificate logs, passive DNS, Shodan, Censys and threat feeds at the same time. A real domain takes about one minute; this page refreshes by itself.</p>
+  <div class="skeleton" aria-hidden="true">{% for _ in range(5) %}<span class="skeleton__row"></span>{% endfor %}</div>
+</section>
+{% endblock %}

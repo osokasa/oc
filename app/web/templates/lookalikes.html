@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import pill, risk, search_form %}
+{% set page_title = "Lookalikes" %}
+{% block content %}
+<div class="view-header"><div><h1>Lookalike domains</h1><p>Typosquatting names made from the brand. We never visit them; we only check certificate logs and threat feeds.</p></div>
+  <div class="view-header__tools">{{ search_form(query, "Search domain, technique, status") }}</div></div>
+<p class="caution">A lookalike that exists is not proof of phishing. "Exists" and "Reported" need a person to check before any takedown request.</p>
+<div class="table-wrap"><table class="data-table">
+  <thead><tr><th>Risk</th><th>Domain</th><th>How it was made</th><th>Similarity</th><th>Status</th><th>Signals</th></tr></thead>
+  <tbody>
+  {% for candidate in rows %}
+    <tr id="{{ candidate.id }}"><td>{{ risk(candidate.riskScore, candidate.severity) }}</td>
+      <td class="mono">{{ candidate.displayDomain }}{% if candidate.displayDomain != candidate.domain %}<div class="muted small">{{ candidate.domain }}</div>{% endif %}</td>
+      <td>{{ candidate.techniques|join(", ") }}</td>
+      <td><meter min="0" max="100" value="{{ candidate.similarity }}"></meter> <span class="mono">{{ candidate.similarity }}</span></td>
+      <td>{{ pill(candidate.candidateStatus) }}{% for item in candidate.existsBecause %}<div class="muted small">{{ item }}</div>{% endfor %}
+        {% if candidate.reportedBy %}<div class="muted small">by {{ candidate.reportedBy|join(", ") }}</div>{% endif %}</td>
+      <td class="small">{{ candidate.signals|join("; ") or "-" }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Nothing matches.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

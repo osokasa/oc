@@ -1,0 +1,21 @@
+# secrets: real API keys, session secret and HTTPS private key stay on your computer
+.env
+.env.*
+!.env.example
+certs/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# made by the app
+*.db
+cache/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

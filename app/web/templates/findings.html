@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import severity, risk, pill, rule_table, evidence, search_form %}
+{% set page_title = "Findings" %}
+{% block content %}
+{% set severity_select %}<select name="severity" aria-label="Severity"><option value="">All severities</option>{% for name in ["CRITICAL", "HIGH", "MEDIUM", "LOW"] %}<option value="{{ name }}">{{ name|capitalize }}</option>{% endfor %}</select>{% endset %}
+<div class="view-header"><div><h1>Findings</h1><p>Ranked by risk. Open one to see every rule that added points, the evidence and what to do.</p></div>
+  <div class="view-header__tools">{{ search_form(query, "Search title, target", severity_select) }}</div></div>
+<div class="finding-list">
+{% for finding in rows %}
+  <details class="finding" id="{{ finding.id }}">
+    <summary>
+      {{ risk(finding.riskScore, finding.severity) }}
+      <span class="finding-cell"><span class="finding-cell__title">{{ finding.title }}</span><span class="finding-cell__target mono">{{ finding.target }}</span></span>
+      {{ severity(finding.severity) }} {{ pill(finding.status) }}
+    </summary>
+    <div class="finding__body">
+      <dl class="detail-grid">
+        <div><dt>Category</dt><dd>{{ label(finding.category) }}</dd></div>
+        <div><dt>Confidence</dt><dd>{{ finding.confidence|capitalize }} ({{ finding.confidenceScore }})</dd></div>
+        <div><dt>First seen</dt><dd>{{ short_time(finding.firstSeenAt) }}</dd></div>
+        <div><dt>Last seen</dt><dd>{{ short_time(finding.lastSeenAt) }}</dd></div>
+      </dl>
+      <h3>Why this score</h3>
+      {{ rule_table(finding.ruleHits, finding.riskScore) }}
+      <h3>What to do</h3>
+      <p>{{ finding.recommendedAction }}</p>
+      <h3>Evidence</h3>
+      {{ evidence(finding.evidence) }}
+      <h3>Limits of this finding</h3>
+      <ul class="text-list">{% for item in finding.limitations %}<li>{{ item }}</li>{% endfor %}</ul>
+    </div>
+  </details>
+{% else %}<p class="muted">Nothing matches.</p>{% endfor %}
+</div>
+{% endblock %}

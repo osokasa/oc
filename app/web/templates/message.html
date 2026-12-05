@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% set page_title = title %}
+{% block content %}
+<section class="state-panel state-panel--error" role="alert">
+  <h2>{{ title }}</h2>
+  <p>{{ text }}</p>
+  <a class="button button--secondary" href="/">Back to scans</a>
+</section>
+{% endblock %}
