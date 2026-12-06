@@ -2,8 +2,8 @@
 
 Base URL: `https://127.0.0.1:8443/api/v1` (or `http://127.0.0.1:8000` without a certificate).
 
-**Every endpoint except `/health` needs a logged-in session** (log in on `/login` first; the session
-cookie is sent automatically). **POST requests must also send the header `X-CSRF-Token`** with the
+**Every endpoint needs a logged-in session** except `/health`, `/auth/state`, `/auth/login` and
+`/auth/register` (the session cookie is sent automatically). **POST requests must also send the header `X-CSRF-Token`** with the
 token from `GET /session`. Every error has the same shape: `{"code": "...", "message": "..."}`.
 
 | Method | Path | Who | What it does |

@@ -2,7 +2,8 @@
 
 Every provider file calls get_json() or post_form(). Errors become a
 SourceError with a short status, so a failing provider never crashes the scan.
-Error messages never contain the URL, because some URLs carry an API key.
+Error messages never contain the URL, because some URLs carry an API key (Shodan, Pulsedive send it
+as ?key=). The original requests error is dropped ("from None"), so it cannot reach a traceback in the log.
 All provider URLs are https://, so the data travels encrypted.
 """
 import requests
@@ -41,9 +42,9 @@ def send(method, url, params=None, data=None, headers=None, timeout=None):
             timeout=timeout or config.REQUEST_TIMEOUT, allow_redirects=False,
         )
     except requests.Timeout:
-        raise SourceError("TIMEOUT", "The provider did not answer in time.")
+        raise SourceError("TIMEOUT", "The provider did not answer in time.") from None
     except requests.RequestException:
-        raise SourceError("FAILED", "The provider could not be reached.")
+        raise SourceError("FAILED", "The provider could not be reached.") from None
     return read_answer(response)
 
 
@@ -60,4 +61,4 @@ def read_answer(response):
     try:
         return response.json()
     except ValueError:
-        raise SourceError("FAILED", "The provider sent an answer that is not JSON.")
+        raise SourceError("FAILED", "The provider sent an answer that is not JSON.") from None

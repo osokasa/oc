@@ -143,7 +143,7 @@ Hər şey: 230 test keçir (`python -m pytest`), `npm run build` və `npm run li
 
 ```mermaid
 flowchart LR
-  U[Brauzer] -->|localhost:5173| FE[React frontend]
+  U[Brauzer] -->|https://localhost:5173| FE[React frontend]
   FE -->|"/api/v1/* + session cookie + X-CSRF-Token"| VP[Vite proxy]
   VP --> BE[FastAPI backend :8000]
   U -.->|"köhnə HTML səhifələr"| BE
@@ -362,9 +362,9 @@ PR merge olandan sonra `osokasa/oc`-da işləməyi dayandırırıq (arxivləmək
 ## 7. Açıq məsələlər
 
 - **Scan modulları**: frontend `modules` göndərir, backend hələ nəzərə almır və bütün addımları işlədir (bax: [frontend/README.md](../frontend/README.md#for-kənan-scan-modules)).
-- **HTTPS**: `make_dev_cert.py` işlədilibsə backend 8443-də açılır, `frontend/.env.local`-da `BACKEND_URL=https://127.0.0.1:8443` lazımdır.
+- **HTTPS**: `python scripts/make_dev_cert.py` bir dəfə işlədilir; backend 8443-də, frontend https://localhost:5173-də açılır və bir-birini özü tapır. Real serverdə rəsmi sertifikat lazımdır.
 - **Qeydiyyat**: e-poçt təsdiqi və şifrə bərpası yoxdur; şifrəni unudan üçün admin yeni hesab yaradır.
 - **Köhnə HTML `/users` səhifəsi** (Rüfətin): admin rolu istəyir, amma panel şifrəsini yox. React admin paneli şifrə istəyir. Ehtiyac yoxdursa, HTML səhifəni söndürmək olar.
 - **Saxlama müddəti**: şərtlərdə 90 gün yazılıb. `AUDIT_RETENTION_DAYS` dəyişsə, `frontend/src/lib/terms.ts` mətnini və hər iki `TERMS_VERSION`-ı da dəyişin.
-- **Production**: frontend hələ ayrıca Vite server-də işləyir. Tək server üçün `frontend/dist`-i FastAPI-dən vermək olar (hələ edilməyib).
+- **Production**: `npm run build`-dən sonra backend frontend-i özü verir: https://127.0.0.1:8443/app/ (öz CSP-si ilə).
 - **Loqo** mavi-yaşıldır, palitra narıncı-navy. Loqonun rənglərini dəyişmək istəsəniz `frontend/public/logo-*.png` faylları dəyişdirilməlidir.

@@ -53,7 +53,7 @@ interface MockAccount extends UserAccount { password: string }
 const accounts: MockAccount[] = [
   { username: 'demo', role: 'admin', status: 'active', note: '', createdAt: '2026-12-01T09:00:00Z', password: '', termsAccepted: true, termsAcceptedAt: '2026-12-01T09:00:00Z' },
   { username: 'aysel', role: 'analyst', status: 'active', note: '', createdAt: '2026-12-02T10:30:00Z', password: '', termsAccepted: false, termsAcceptedAt: null },
-  { username: 'nihad.soc', role: 'viewer', status: 'pending', note: 'SOC komandası. Nəticələrə baxmaq üçün giriş istəyirəm.', createdAt: '2026-12-05T14:12:00Z', password: 'Mock-Password-1', termsAccepted: true, termsAcceptedAt: '2026-12-05T14:12:00Z' },
+  { username: 'nihad.soc', role: 'viewer', status: 'pending', note: 'SOC komandası. Nəticələrə baxmaq üçün giriş istəyirəm.', createdAt: '2026-12-05T14:12:00Z', password: '', termsAccepted: true, termsAcceptedAt: '2026-12-05T14:12:00Z' },
 ]
 let current: SessionInfo | null = { username: 'demo', role: 'admin', csrfToken: 'mock', termsAccepted: true }
 let adminUntil = 0
@@ -120,7 +120,8 @@ export const mockApi: Api = {
     await wait(300)
     const account = find(username)
     if (account?.status === 'pending') {
-      if (account.password === password) fail(403, 'ACCOUNT_PENDING', 'Hesabınız hələ admin təsdiqini gözləyir. Təsdiqdən sonra daxil ola bilərsiniz.')
+      // Nümunə hesabın şifrəsi yoxdur: mock-da təsdiq gözləyən hesab hər şifrə ilə "gözləyir" cavabı alır
+      if (!account.password || account.password === password) fail(403, 'ACCOUNT_PENDING', 'Hesabınız hələ admin təsdiqini gözləyir. Təsdiqdən sonra daxil ola bilərsiniz.')
       record('LOGIN_FAILED', '', '', '', 'failed')
       fail(401, 'BAD_LOGIN', 'İstifadəçi adı və ya şifrə səhvdir.')
     }

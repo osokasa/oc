@@ -23,6 +23,15 @@ def run_sql(sql, values=()):
         connection.close()
 
 
+# Columns added to the users table after the first version (whole statements: no SQL is built from strings).
+USER_COLUMN_UPGRADES = {
+    "status": "ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'",
+    "note": "ALTER TABLE users ADD COLUMN note TEXT NOT NULL DEFAULT ''",
+    "terms_version": "ALTER TABLE users ADD COLUMN terms_version TEXT NOT NULL DEFAULT ''",
+    "terms_accepted_at": "ALTER TABLE users ADD COLUMN terms_accepted_at TEXT NOT NULL DEFAULT ''",
+}
+
+
 def create_tables():
     """Create the users and scans tables if they do not exist yet."""
     run_sql("""
@@ -41,10 +50,9 @@ def create_tables():
     # Existing accounts become 'active', so nobody is locked out by the upgrade.
     # Accounts made before the terms of use existed have no accepted version: they are asked at login.
     columns = {row["name"] for row in run_sql("PRAGMA table_info(users)")}
-    for name in ("status", "note", "terms_version", "terms_accepted_at"):
+    for name, statement in USER_COLUMN_UPGRADES.items():
         if name not in columns:
-            default = "'active'" if name == "status" else "''"
-            run_sql(f"ALTER TABLE users ADD COLUMN {name} TEXT NOT NULL DEFAULT {default}")  # the names come from the fixed list above
+            run_sql(statement)
     run_sql("""
         CREATE TABLE IF NOT EXISTS scans (
             id TEXT PRIMARY KEY,

@@ -73,3 +73,15 @@ def test_post_form_uses_the_same_error_rules(monkeypatch):
     with pytest.raises(SourceError) as error:
         post_form(SECRET_URL, {"host": "example.com"})
     assert error.value.status == "RATE_LIMITED"
+
+
+def test_a_logged_traceback_never_shows_the_key(monkeypatch, caplog):
+    """The requests error text can contain the URL with ?key=. It must not be chained into a traceback."""
+    import logging
+    fake_requests(monkeypatch, error=requests.ConnectionError(f"Max retries exceeded with url: {SECRET_URL}"))
+    try:
+        get_json(SECRET_URL)
+    except SourceError as problem:
+        assert problem.__suppress_context__ and problem.__cause__ is None
+        logging.getLogger("test").exception("scan stopped")
+    assert "SECRET123" not in caplog.text

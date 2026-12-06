@@ -17,7 +17,7 @@ Layihə iki hissədən ibarətdir və **iki terminal** lazımdır:
 | Hissə | Qovluq | Ünvan |
 |---|---|---|
 | Backend (Python, FastAPI) | layihənin kökü | http://127.0.0.1:8000 |
-| Frontend (React, Vite) | `frontend/` | **http://localhost:5173**: brauzerdə bunu açırsan |
+| Frontend (React, Vite) | `frontend/` | **https://localhost:5173**: brauzerdə bunu açırsan (sertifikat yoxdursa http://) |
 
 ### 0. Lazım olanlar
 
@@ -51,13 +51,14 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env
 python scripts/create_user.py rufat admin
+python scripts/make_dev_cert.py
 python run.py
 ```
 
 - `create_user.py` şifrə soruşur: ən az 10 simvol, böyük və kiçik hərf, rəqəm. Bu ad və şifrə ilə daxil olacaqsan. `rufat` əvəzinə öz adını yaza bilərsən.
 - İlk **admin**-i həmişə bu skript yaradır. Qalanlar saytdakı **Qeydiyyat** tabından sorğu göndərir, admin **İstifadəçilər** səhifəsində təsdiqləyib rol seçir.
 - VS Code "We noticed a new environment… select it?" soruşsa, **Yes** bas.
-- **`make_dev_cert.py`-ı işlətmə.** O zaman backend HTTPS ilə 8443-də açılır və frontend onu tapmır (bax: "Problemlər").
+- `make_dev_cert.py` bir dəfəlik HTTPS sertifikatı yaradır (`certs/`, GitHub-a getmir). Bundan sonra backend **https://127.0.0.1:8443**-də açılır, frontend də onu özü tapır: bütün yol şifrəlidir (brauzer → frontend → backend → API-lər).
 - Bu terminalı bağlama, backend orada işləyir.
 
 `Activate.ps1` xəta versə ("running scripts is disabled"), bir dəfə bunu yaz və yenidən cəhd et:
@@ -77,7 +78,11 @@ npm install
 npm run dev
 ```
 
-Terminalda çıxan **http://localhost:5173** linkinə `Ctrl + klik` et, 2-ci addımda yaratdığın ad və şifrə ilə daxil ol.
+Terminalda çıxan **https://localhost:5173** linkinə `Ctrl + klik` et, 2-ci addımda yaratdığın ad və şifrə ilə daxil ol.
+
+Brauzer "bağlantı məxfi deyil" deyəcək: sertifikatı öz kompüterimizdə özümüz yaratmışıq, bu normaldır. **Advanced → Proceed to localhost** bas (bir dəfə). Real serverdə Let's Encrypt kimi rəsmi sertifikat qoyulur və xəbərdarlıq olmur.
+
+**Tək server (münsiflərə göstərmək üçün):** `cd frontend` → `npm run build`, sonra yalnız `python run.py` kifayətdir. Sayt **https://127.0.0.1:8443/app/** ünvanında açılır, Vite lazım olmur.
 
 Sonra demo domenlərdən birinə bas (`northstar.example`, `lumorabank.test`, `selviaclinic.test`, `zirvon.test`). İnternet və API açarı lazım deyil. Eyni domeni iki dəfə scan etsən, **Changes** səhifəsi dolur.
 
@@ -110,7 +115,8 @@ Demo üçün heç bir açar lazım deyil. Real domen scan etmək üçün kök qo
 |---|---|
 | Login səhifəsində "Backend-ə qoşulmaq olmadı" | 1-ci terminalda backend işləmir: `python run.py`. 2-ci terminalda `http proxy error` görünəcək |
 | `npm run dev` Node versiyası xətası verir | Node.js-i 20.19+ və ya 22.12+ versiyaya yenilə |
-| Backend HTTPS ilə açılıb (8443) | `frontend/.env.local` faylı yarat, içinə `BACKEND_URL=https://127.0.0.1:8443` yaz, `npm run dev`-i yenidən başlat. Və ya `certs/` qovluğunu sil |
+| Brauzer "Your connection is not private" deyir | Öz yaratdığımız sertifikatdır: **Advanced → Proceed** |
+| Frontend backend-i tapmır | `certs/` varsa backend 8443-də (https), yoxdursa 8000-də (http) açılır; frontend bunu özü seçir. Başqa ünvan üçün `frontend/.env.local` → `BACKEND_URL=...` |
 | "Too many wrong passwords" | 5 səhv cəhddən sonra 10 dəqiqəlik blok olur. Gözlə və ya backend-i yenidən başlat |
 | AI fəaliyyət planı `GROQ_API_KEY` deyir | `.env`-ə Groq açarını yaz, backend-i yenidən başlat |
 | AI chat "qoşulmayıb" yazır | Normaldır: chat bot-un endpoint-i (`POST /api/v1/ai/chat`) hələ yazılmayıb, bax: [frontend/README.md](frontend/README.md) |
@@ -155,11 +161,13 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env              # Mac/Linux: cp .env.example .env  -> then fill in .env
 python scripts/create_user.py rufat admin      # asks for a password
-python scripts/make_dev_cert.py                # optional: HTTPS certificate for your laptop
+python scripts/make_dev_cert.py                # HTTPS certificate for your laptop (certs/, not committed)
 python run.py
 ```
 
 Open https://127.0.0.1:8443 (or http://127.0.0.1:8000 if you skipped the certificate) and log in.
+React dashboard: `cd frontend && npm install && npm run dev` → https://localhost:5173 (it finds `certs/` itself),
+or `npm run build` once and open https://127.0.0.1:8443/app/ (one HTTPS server, strict CSP).
 The browser warns about the self-signed certificate on a laptop; that is expected.
 
 No keys yet? Click one of the demo organizations: `northstar.example`, `lumorabank.test`,

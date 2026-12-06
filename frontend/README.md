@@ -17,14 +17,18 @@ Then the frontend:
 ```bash
 cd frontend
 npm install
-npm run dev              # http://localhost:5173
+npm run dev              # https://localhost:5173 (http:// if there is no certs/ folder)
 ```
 
-Vite forwards `/api` and `/scans/*/export` to the backend, so the session cookie and CSRF work from the same origin. If the backend runs on HTTPS (`make_dev_cert.py` → 8443), create `frontend/.env.local`:
+Vite forwards `/api` and `/scans/*/export` to the backend, so the session cookie and CSRF work from the same origin.
 
-```
-BACKEND_URL=https://127.0.0.1:8443
-```
+**HTTPS:** when `certs/cert.pem` and `certs/key.pem` exist (`python scripts/make_dev_cert.py`), Vite serves
+https://localhost:5173 with that certificate and talks to the backend at https://127.0.0.1:8443, checking the
+backend certificate against the same file (`secure: true` + `ca`). So browser → Vite → backend is encrypted end to end.
+Another backend address: `frontend/.env.local` → `BACKEND_URL=...`.
+
+**One server:** `npm run build` writes `dist/`; the backend serves it at https://127.0.0.1:8443/app/ with its own
+Content-Security-Policy (scripts only from the same server).
 
 Production build: `npm run build` → `dist/`, `npm run preview` (the same proxy works there too).
 

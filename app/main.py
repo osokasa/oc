@@ -36,6 +36,18 @@ app.middleware("http")(add_security_headers)
 app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET, session_cookie="omicron_session",
                    max_age=8 * 3600, same_site="lax", https_only=config.HTTPS_ONLY)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "web" / "static"), name="static")
+
+# The React dashboard, once built (cd frontend && npm run build), is served by this same server under /app,
+# so in production everything goes through one HTTPS address. Only files: every piece of data still
+# comes from /api/v1, which needs a login.
+FRONTEND_BUILD = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if (FRONTEND_BUILD / "index.html").exists():
+    @app.get("/app", include_in_schema=False)
+    def frontend_root():
+        """/app -> /app/ so the relative asset paths of the build work."""
+        return RedirectResponse("/app/", status_code=307)
+
+    app.mount("/app", StaticFiles(directory=FRONTEND_BUILD, html=True), name="frontend")
 app.include_router(api_router)
 app.include_router(auth_api_router)
 app.include_router(admin_api_router)
