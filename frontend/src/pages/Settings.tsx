@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { LogOut, Users } from 'lucide-react'
+import { LogOut, ShieldCheck } from 'lucide-react'
 import { Panel, Pill } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../hooks/useAsync'
@@ -24,8 +24,8 @@ export default function Settings() {
             <button className="btn btn--sm btn--ghost" onClick={async () => { await signOut(); navigate('/login') }}><LogOut size={14} />Çıxış</button></div>
           <div className="setting"><div><h4>Rollar</h4><p>{ROLES.map((r) => `${ROLE_LABEL[r]}: ${ROLE_HINT[r]}`).join(' · ')}.</p></div></div>
           {user?.role === 'admin' && (
-            <div className="setting"><div><h4>İstifadəçilər</h4><p>Qeydiyyat sorğularını təsdiqləyin, rolları dəyişin.</p></div>
-              <button className="btn btn--sm" onClick={() => navigate('/users')}><Users size={14} />Aç</button></div>
+            <div className="setting"><div><h4>Admin panel</h4><p>Qeydiyyat sorğuları, rollar, bütün scan-lar.</p></div>
+              <button className="btn btn--sm" onClick={() => navigate('/admin')}><ShieldCheck size={14} />Aç</button></div>
           )}
         </Panel>
 

@@ -115,7 +115,7 @@ Demo üçün heç bir açar lazım deyil. Real domen scan etmək üçün kök qo
 | AI fəaliyyət planı `GROQ_API_KEY` deyir | `.env`-ə Groq açarını yaz, backend-i yenidən başlat |
 | AI chat "qoşulmayıb" yazır | Normaldır: chat bot-un endpoint-i (`POST /api/v1/ai/chat`) hələ yazılmayıb, bax: [frontend/README.md](frontend/README.md) |
 | Şifrəni unutmusan | `python scripts/create_user.py yeniad admin` ilə yeni istifadəçi yarat |
-| Qeydiyyatdan keçdim, amma daxil ola bilmirəm | Hesab admin təsdiqini gözləyir. Admin: sağ yuxarıdakı menyu → **İstifadəçilər** → **Təsdiqlə** |
+| Qeydiyyatdan keçdim, amma daxil ola bilmirəm | Hesab admin təsdiqini gözləyir. Admin: sağ yuxarıdakı menyu → **Admin panel** → **İstifadəçilər** → **Təsdiqlə** |
 | Qeydiyyatı bağlamaq istəyirəm | `.env`-ə `ALLOW_REGISTRATION=0` yaz, backend-i yenidən başlat |
 
 Frontend-in quruluşu, mock data və AI chat-ın qoşulması: [frontend/README.md](frontend/README.md).
@@ -141,6 +141,7 @@ Frontend-in quruluşu, mock data və AI chat-ın qoşulması: [frontend/README.m
 - **Approved alias domains**: other official domains of the company count as ours, never as lookalikes
 - **AI action plan** (optional, Groq): "what to fix first" in English or Azerbaijani
 - **Login with roles** (admin / analyst / viewer), **self-registration with admin approval**, HTTPS, CSV / JSON export
+- **Admin panel**: approve accounts, change roles, see every scan (who, when, what was found) and delete old ones
 
 ## Quick start
 
@@ -193,7 +194,7 @@ https://github.com/projectdiscovery/subfinder/releases, then put it on the PATH 
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                 # 215 tests, no real API is called
+python -m pytest                 # 220 tests, no real API is called
 pip-audit -r requirements.txt    # known vulnerabilities in our dependencies
 bandit -r app scripts run.py     # static security check of our code
 ```

@@ -123,7 +123,7 @@ p { margin: 0; }
 .flag--toggle.is-on { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
 .flag .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
-.content { padding: 28px; width: 100%; max-width: 1480px; margin: 0 auto; flex: 1; }
+.content { padding: 28px 28px 110px; width: 100%; max-width: 1480px; margin: 0 auto; flex: 1; }
 .scrim { display: none; }
 
 /* ---------- Common ---------- */
@@ -548,6 +548,27 @@ dl.meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .table-wrap--flat table.table { min-width: 0; }
   .table-wrap--flat .table td, .table-wrap--flat .table th { padding: 10px 8px; }
 }
+
+/* ---------- Admin panel ---------- */
+.admin-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.admin-tabs a { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; color: var(--text-2); font-weight: 600; font-size: 13.5px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.admin-tabs a:hover { color: var(--text); }
+.admin-tabs a.is-active { color: var(--text); border-bottom-color: var(--accent); }
+.admin-tabs .nav__badge { margin-left: 2px; }
+.section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.section-head > p { color: var(--text-2); max-width: 760px; font-size: 13.5px; }
+.kpi--warn { border-color: rgba(229, 72, 77, 0.45); }
+.kpi--warn .kpi__value { color: #f28b8e; }
+.bulkbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; border-radius: 14px;
+  background: var(--navy-soft); border: 1px solid var(--navy-2); animation: pop 0.15s ease;
+}
+.bulkbar > span { margin-right: auto; font-size: 13.5px; }
+.tick { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
+.tick:disabled { cursor: not-allowed; opacity: 0.35; }
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.icon-btn--sm { width: 32px; height: 32px; }
+.icon-btn:disabled { opacity: 0.35; pointer-events: none; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {

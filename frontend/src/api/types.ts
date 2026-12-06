@@ -30,6 +30,41 @@ export interface UserAccount {
   createdAt: string
 }
 
+/** GET /api/v1/admin/scans: bir sətir. Hələ işləyən scan-da saylar 0, maxRisk null olur. */
+export interface AdminScan {
+  id: string
+  rootDomain: string
+  aliases: string[]
+  status: JobStatus
+  dataOrigin: 'SYNTHETIC' | 'LIVE'
+  startedBy: string
+  createdAt: string
+  completedAt: string | null
+  durationSeconds: number | null
+  error: { code: string; message: string } | null
+  sourceProblems: number
+  assets: number
+  services: number
+  lookalikes: number
+  findings: number
+  decisions: number
+  maxRisk: number | null
+  maxSeverity: Severity | null
+  hasAiSummary: boolean
+}
+
+export interface AdminScanList {
+  scans: AdminScan[]
+  stats: { total: number; completed: number; partial: number; failed: number; running: number; domains: number; users: number; lastWeek: number }
+}
+
+/** POST /api/v1/admin/scans/delete: hər id üçün nə oldu. İşləyən scan silinmir. */
+export interface DeleteScansResult {
+  deleted: string[]
+  running: string[]
+  missing: string[]
+}
+
 export interface SourceRun {
   source: string
   kind: string
@@ -252,6 +287,8 @@ export interface Api {
   approveUser(username: string, role: Role): Promise<void>
   setRole(username: string, role: Role): Promise<void>
   deleteUser(username: string): Promise<void>
+  adminScans(): Promise<AdminScanList>
+  deleteScans(ids: string[]): Promise<DeleteScansResult>
   listScans(): Promise<ScanJob[]>
   getScan(id: string): Promise<ScanJob>
   getResults(id: string): Promise<ScanResults>

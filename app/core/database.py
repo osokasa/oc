@@ -135,6 +135,28 @@ def is_running(root_domain):
     return len(rows) > 0
 
 
+def all_scans(limit=500):
+    """Every scan for the admin page, newest first: the job and its results (None while running)."""
+    rows = run_sql(
+        "SELECT job_json, results_json, ai_json IS NOT NULL AS has_ai FROM scans ORDER BY created_at DESC, rowid DESC LIMIT ?",
+        (limit,),
+    )
+    return [(json.loads(row["job_json"]), json.loads(row["results_json"]) if row["results_json"] else None,
+             bool(row["has_ai"])) for row in rows]
+
+
+def delete_scan(scan_id):
+    """Remove a finished scan with its results and AI plan. A running scan is never deleted:
+    its background task would write it back. Returns "deleted", "running" or "missing"."""
+    rows = run_sql("SELECT status FROM scans WHERE id = ?", (scan_id,))
+    if not rows:
+        return "missing"
+    if rows[0]["status"] == "RUNNING":
+        return "running"
+    run_sql("DELETE FROM scans WHERE id = ? AND status != 'RUNNING'", (scan_id,))
+    return "deleted"
+
+
 def fail_unfinished_scans():
     """If the server stopped during a scan, that scan can never finish. Mark it FAILED on start."""
     for row in run_sql("SELECT job_json FROM scans WHERE status = 'RUNNING'"):

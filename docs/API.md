@@ -34,6 +34,14 @@ The React frontend logs in with JSON instead of the `/login` HTML form. Both use
 | PATCH | `/users/{name}` | admin | `{"role": ...}` |
 | DELETE | `/users/{name}` | admin | delete an account, or reject a pending request |
 
+### Admin: scans
+
+| Method | Path | Who | What it does |
+|---|---|---|---|
+| GET | `/admin/scans` | admin | `{"scans": [...], "stats": {...}}`: every scan (newest first, at most 500) with `startedBy`, `durationSeconds`, `findings`, `decisions`, `maxRisk`, `maxSeverity`, `assets`, `services`, `lookalikes`, `sourceProblems`, `hasAiSummary`; `stats` = `total`, `completed`, `partial`, `failed`, `running`, `domains`, `users`, `lastWeek` |
+| DELETE | `/admin/scans/{id}` | admin | delete one finished scan with its results and AI plan. 409 `SCAN_RUNNING` while it runs |
+| POST | `/admin/scans/delete` | admin | `{"ids": [...]}` (at most 100) → `{"deleted": [...], "running": [...], "missing": [...]}` |
+
 Rules: password at least 10 characters with upper case, lower case and a digit; user name 3–32
 characters `a-z 0-9 . _ -`; note at most 200 characters. An admin cannot delete or demote their own
 account, and the last admin cannot be demoted. `ALLOW_REGISTRATION=0` in `.env` turns registration off.

@@ -2,7 +2,7 @@
 // (demo_data/*.json -> real scan -> src/mock/fixtures.json), yəni format real API ilə eynidir.
 import { normalizeName, passwordChecks, USERNAME_RE } from '../lib/auth'
 import { ApiError } from './types'
-import type { Api, EvidencePack, Role, ScanJob, ScanResults, SessionInfo, UserAccount } from './types'
+import type { AdminScan, Api, EvidencePack, Role, ScanJob, ScanResults, SessionInfo, UserAccount } from './types'
 
 let fixtures: ScanResults[] | null = null
 const runtime: ScanResults[] = [] // mock rejimdə "başladılan" scan-lar
@@ -17,9 +17,26 @@ async function load(): Promise<ScanResults[]> {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+const removed = new Set<string>() // admin panelində silinən scan-lar
+
 async function all(): Promise<ScanResults[]> {
   const base = await load()
-  return [...runtime, ...base].sort((a, b) => b.scan.createdAt.localeCompare(a.scan.createdAt))
+  return [...runtime, ...base].filter((r) => !removed.has(r.scan.id)).sort((a, b) => b.scan.createdAt.localeCompare(a.scan.createdAt))
+}
+
+/** Backend-dəki app/api/admin_api.py -> summary ilə eyni sahələr. */
+function adminRow(r: ScanResults, running: boolean): AdminScan {
+  const worst = running ? undefined : r.findings.reduce<ScanResults['findings'][number] | undefined>((w, f) => (!w || f.riskScore > w.riskScore ? f : w), undefined)
+  const seconds = r.scan.completedAt ? Math.round((Date.parse(r.scan.completedAt) - Date.parse(r.scan.createdAt)) / 1000) : null
+  return {
+    id: r.scan.id, rootDomain: r.scan.rootDomain, aliases: r.scan.aliases, status: running ? 'RUNNING' : r.scan.status,
+    dataOrigin: r.scan.dataOrigin, startedBy: r.scan.startedBy, createdAt: r.scan.createdAt,
+    completedAt: running ? null : r.scan.completedAt, durationSeconds: running ? null : seconds, error: r.scan.error,
+    sourceProblems: r.scan.sourceRuns.filter((s) => ['FAILED', 'TIMEOUT', 'RATE_LIMITED'].includes(s.status)).length,
+    assets: running ? 0 : r.assets.length, services: running ? 0 : r.services.length, lookalikes: running ? 0 : r.lookalikes.length,
+    findings: running ? 0 : r.findings.length, decisions: running ? 0 : r.findings.filter((f) => f.riskScore >= 40).length,
+    maxRisk: worst?.riskScore ?? null, maxSeverity: worst?.severity ?? null, hasAiSummary: false,
+  }
 }
 
 const pending = new Map<string, number>() // scanId -> bitmə vaxtı
@@ -114,6 +131,34 @@ export const mockApi: Api = {
     if (account.role === 'admin' && role !== 'admin' && admins() <= 1) fail(400, 'INVALID_CHANGE', 'Ən az bir admin qalmalıdır.')
     if (account.username === current?.username && role !== 'admin') fail(400, 'INVALID_CHANGE', 'Öz admin rolunuzu götürə bilməzsiniz.')
     account.role = role
+  },
+
+  async adminScans() {
+    requireAdmin()
+    await wait(200)
+    const scans = (await all()).map((r) => adminRow(r, (pending.get(r.scan.id) ?? 0) > Date.now()))
+    const count = (status: string) => scans.filter((x) => x.status === status).length
+    const weekAgo = Date.now() - 7 * 864e5
+    return {
+      scans,
+      stats: {
+        total: scans.length, completed: count('COMPLETED'), partial: count('PARTIAL'), failed: count('FAILED'), running: count('RUNNING'),
+        domains: new Set(scans.map((x) => x.rootDomain)).size, users: new Set(scans.map((x) => x.startedBy)).size,
+        lastWeek: scans.filter((x) => Date.parse(x.createdAt) > weekAgo).length,
+      },
+    }
+  },
+
+  async deleteScans(ids) {
+    requireAdmin()
+    const known = new Set((await all()).map((r) => r.scan.id))
+    const result = { deleted: [] as string[], running: [] as string[], missing: [] as string[] }
+    for (const id of new Set(ids)) {
+      if (!known.has(id)) result.missing.push(id)
+      else if ((pending.get(id) ?? 0) > Date.now()) result.running.push(id)
+      else { removed.add(id); result.deleted.push(id) }
+    }
+    return result
   },
 
   async deleteUser(username) {

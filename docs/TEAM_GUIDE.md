@@ -13,6 +13,7 @@ Bu sənəd Rüfət və komandanın qalanı üçündür. Üç suala cavab verir:
   - **React frontend** (`frontend/`, tamamilə yeni),
   - **qərar qatı** (qərar növbəsi, risk indeksi, T·E·C·K, Gözətçi hücum yolları, sübut paketi),
   - **qeydiyyat + admin təsdiqi** (JSON login API, istifadəçilərin idarəsi),
+  - **admin panel** (istifadəçilər və bütün scan-lar: kim, nə vaxt, nə tapılıb, silmək),
   - **rəng palitrası** və loqo əlavə etdik.
 - Rüfətin backend-ində heç nə silinməyib. Köhnə HTML səhifələr (`/login`, `/users`, `/scans/...`) olduğu kimi işləyir.
 - Chat bot üçün frontend **artıq hazırdır**: sağ aşağıdakı **AI** düyməsi `POST /api/v1/ai/chat` gözləyir. Rüfət bu endpoint-i əlavə edən kimi chat işləyir, frontend-də dəyişiklik lazım deyil (bölmə 5).
@@ -24,7 +25,8 @@ Bu sənəd Rüfət və komandanın qalanı üçündür. Üç suala cavab verir:
 | `ee943b4` | `main` | Rüfətin backend-i (ZIP snapshot) + React frontend + README-də VS Code quraşdırması (Azərbaycanca) |
 | `0be3e88` | `feature/qerar-modeli` | Qərar qatı: `app/core/decision.py`, sübut paketi endpoint-i, 11 test |
 | `31368c6` | `feature/qerar-modeli` | Omicron loqosu, favicon |
-| (bu commit) | `feature/qerar-modeli` | Login/qeydiyyat API, admin təsdiqi, İstifadəçilər səhifəsi, yeni palitra, bu sənəd |
+| `7e2e14a` | `feature/qerar-modeli` | Login/qeydiyyat API, admin təsdiqi, İstifadəçilər səhifəsi, yeni palitra, bu sənəd |
+| (bu commit) | `feature/qerar-modeli` | Admin panel: Scan-lar bölməsi (siyahı, statistika, silmə) |
 
 **Vacib:** `osokasa/oc`-un tarixçəsi Rüfətin repo-sunun tarixçəsi ilə **əlaqəli deyil** (ZIP-dən başladı). Ona görə `git merge` birbaşa işləmir, bölmə 6-dakı yolu izləyin.
 
@@ -41,7 +43,8 @@ React 19 + TypeScript + Vite. Yalnız backend-in JSON API-si ilə danışır (`/
 | Overview | Risk indeksi, "səs-küydən qərara" hunisi, Gözətçi hücum yolları, severity qrafikləri, AI fəaliyyət planı, CSV/JSON export |
 | Assets, Services, Certificates, Lookalikes, Changes | Axtarış, filtr, sıralama olan cədvəllər |
 | Findings | Qərar növbəsi / səs-küy / hamısı. Tapıntı açılanda: T·E·C·K, qaydalar, sübutlar, sübut paketi (JSON) |
-| İstifadəçilər (yalnız admin) | Qeydiyyat sorğularını təsdiqlə və rol seç, rədd et, rol dəyiş, hesab yarat və sil |
+| Admin panel → İstifadəçilər | Qeydiyyat sorğularını təsdiqlə və rol seç, rədd et, rol dəyiş, hesab yarat və sil |
+| Admin panel → Scan-lar | Bütün scan-lar: kim, nə vaxt, nə qədər çəkib, neçə tapıntı və qərar, maks risk. Status, istifadəçi və domenə görə filtr, tək və toplu silmə |
 | Ayarlar | Hesab, mock data, backend-in vəziyyəti, menyu görünüşü |
 
 Əlavə: sağ yuxarıda **mock data** (backend-siz demo, data backend-in öz demo scan-larındandır) və **PASSIVE MODE**, hesab menyusu (ad, rol, çıxış), sağ aşağıda **AI chat** düyməsi. Mobil görünüş tam işləyir.
@@ -62,12 +65,14 @@ React 19 + TypeScript + Vite. Yalnız backend-in JSON API-si ilə danışır (`/
 
 1. İstifadəçi **Qeydiyyat** tabında sorğu göndərir → hesab `pending` statusunda **viewer** kimi yaranır.
 2. `pending` hesab **daxil ola bilmir**. Düzgün şifrə ilə girəndə "admin təsdiqini gözləyir" görür; səhv şifrə ilə adi "səhv şifrə" xətası (ad mövcuddurmu, bilinmir).
-3. Admin **İstifadəçilər** səhifəsində sorğunu görür (menyuda narıncı nişan), rolu seçib **Təsdiqlə** basır.
+3. Admin **Admin panel → İstifadəçilər**-də sorğunu görür (menyuda narıncı nişan), rolu seçib **Təsdiqlə** basır.
 4. İlk admin yenə `python scripts/create_user.py <ad> admin` ilə yaranır.
 
 Qorumalar: şifrə 10+ simvol, böyük + kiçik hərf, rəqəm (scrypt hash); qeydiyyat hər IP üçün saatda 5 sorğu; ən çox 50 gözləyən sorğu; 5 səhv şifrə → 10 dəqiqə blok; hər POST/PATCH/DELETE-də CSRF token; admin öz hesabını silə və ya admin rolunu götürə bilməz; sonuncu admin qalır; silinən hesabın sessiyası dərhal bağlanır, rol dəyişikliyi növbəti sorğuda qüvvəyə minir. `.env`-də `ALLOW_REGISTRATION=0` qeydiyyatı bağlayır.
 
-Endpoint-lər: [API.md → Login, registration, users](API.md#login-registration-users). Köhnə users cədvəli olan baza avtomatik yenilənir (`status`, `note` sütunları əlavə olunur, köhnə hesablar `active` qalır).
+Endpoint-lər: [API.md → Login, registration, users](API.md#login-registration-users).
+
+**Admin panel → Scan-lar** üçün yeni `app/api/admin_api.py`: `GET /api/v1/admin/scans` (hər scan + qısa xülasə + statistika), `DELETE /api/v1/admin/scans/{id}` və toplu `POST /api/v1/admin/scans/delete`. İşləyən scan silinmir (arxa fondakı iş onu geri yazardı). Silinən hər scan server loguna admin adı ilə yazılır. Köhnə users cədvəli olan baza avtomatik yenilənir (`status`, `note` sütunları əlavə olunur, köhnə hesablar `active` qalır).
 
 ### 3.4 Rənglər
 
@@ -91,22 +96,23 @@ Birləşdirmə zamanı yalnız bu fayllarda konflikt ola bilər:
 |---|---|---|
 | `app/core/decision.py` | yeni | qərar qatı |
 | `app/api/auth_api.py` | yeni | `/auth/state`, `/auth/login`, `/auth/register`, `/auth/logout`, `/users` API |
+| `app/api/admin_api.py` | yeni | admin panel: scan siyahısı və silmə |
 | `app/security/login_flow.py` | yeni | login qaydası (blok + pending), HTML forma və JSON API eyni kodu işlədir |
 | `app/api/routes.py` | dəyişib | `results`-ə `decision`, sübut paketi endpoint-i |
 | `app/security/users.py` | dəyişib | `status`, `note`, qeydiyyat, təsdiq, rol dəyişmə, silmə |
 | `app/security/sessions.py` | 1 sətir | yalnız `active` hesabın sessiyası keçərlidir |
 | `app/security/rate_limit.py` | 1 sətir | `registrations` limiti |
-| `app/core/database.py` | dəyişib | users cədvəlinə `status`, `note` + köhnə baza üçün miqrasiya |
+| `app/core/database.py` | dəyişib | users cədvəlinə `status`, `note` + köhnə baza üçün miqrasiya; `all_scans`, `delete_scan` |
 | `app/config.py` | 1 sətir | `ALLOW_REGISTRATION` |
-| `app/main.py` | 2 sətir | `auth_api_router` qoşulur |
+| `app/main.py` | 4 sətir | `auth_api_router` və `admin_api_router` qoşulur |
 | `app/web/auth_pages.py` | dəyişib | HTML login də `login_flow`-u işlədir |
 | `app/web/templates/users.html` | dəyişib | Status sütunu |
 | `.env.example` | dəyişib | `ALLOW_REGISTRATION=1` |
 | `tests/conftest.py` | 1 sətir | `registrations` limitini sıfırlayır |
-| `tests/test_decision.py`, `tests/test_auth_api.py` | yeni | 24 test |
+| `tests/test_decision.py`, `tests/test_auth_api.py`, `tests/test_admin_api.py` | yeni | 29 test |
 | `docs/*`, `README.md` | dəyişib | API, qərar modeli, təhlükəsizlik, bu sənəd |
 
-Hər şey: 215 test keçir (`python -m pytest`), `npm run build` və `npm run lint` təmizdir.
+Hər şey: 220 test keçir (`python -m pytest`), `npm run build` və `npm run lint` təmizdir.
 
 ## 4. Arxitektura
 
@@ -299,7 +305,7 @@ Ehtimal olunan konfliktlər və həlli:
 
 | Fayl | Necə həll etmək |
 |---|---|
-| `app/main.py` | hər iki `include_router` sətrini saxla (`auth_api_router` + chat router) |
+| `app/main.py` | bütün `include_router` sətirlərini saxla (`auth_api_router`, `admin_api_router` + chat router) |
 | `app/api/routes.py` | bizim `decision` + `evidence-pack`, Rüfətin chat və ya digər dəyişiklikləri: hamısını saxla |
 | `app/config.py`, `.env.example` | hər iki tərəfin yeni dəyişənlərini saxla |
 | `app/security/users.py`, `database.py` | Rüfət də dəyişibsə, bizim `status` / `note` sütunlarını və miqrasiyanı itirməyin |
@@ -315,7 +321,7 @@ cd frontend && npm install && npm run lint && npm run build && cd ..
 git push -u origin omicron-frontend
 ```
 
-Sonra GitHub-da `omicron-frontend` → `main` Pull Request. Əl ilə yoxlama: qeydiyyat → admin təsdiqi → giriş, demo scan, Findings-də sübut paketi, AI chat.
+Sonra GitHub-da `omicron-frontend` → `main` Pull Request. Əl ilə yoxlama: qeydiyyat → admin təsdiqi → giriş, demo scan, Admin panel → Scan-lar, Findings-də sübut paketi, AI chat.
 
 PR merge olandan sonra `osokasa/oc`-da işləməyi dayandırırıq (arxivləmək olar), hamı Rüfətin repo-sunda işləyir.
 
@@ -332,5 +338,6 @@ PR merge olandan sonra `osokasa/oc`-da işləməyi dayandırırıq (arxivləmək
 - **Scan modulları**: frontend `modules` göndərir, backend hələ nəzərə almır və bütün addımları işlədir (bax: [frontend/README.md](../frontend/README.md#for-kənan-scan-modules)).
 - **HTTPS**: `make_dev_cert.py` işlədilibsə backend 8443-də açılır, `frontend/.env.local`-da `BACKEND_URL=https://127.0.0.1:8443` lazımdır.
 - **Qeydiyyat**: e-poçt təsdiqi və şifrə bərpası yoxdur; şifrəni unudan üçün admin yeni hesab yaradır.
+- **Fəaliyyət jurnalı**: admin əməliyyatları (təsdiq, silmə) yalnız server loguna yazılır, panel-də ayrıca jurnal səhifəsi hələ yoxdur.
 - **Production**: frontend hələ ayrıca Vite server-də işləyir. Tək server üçün `frontend/dist`-i FastAPI-dən vermək olar (hələ edilməyib).
 - **Loqo** mavi-yaşıldır, palitra narıncı-navy. Loqonun rənglərini dəyişmək istəsəniz `frontend/public/logo-*.png` faylları dəyişdirilməlidir.

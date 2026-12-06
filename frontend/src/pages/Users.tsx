@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Check, RefreshCw, ShieldAlert, Trash2, UserPlus, X } from 'lucide-react'
+import { Check, RefreshCw, UserPlus, X } from 'lucide-react'
 import type { Role, UserAccount } from '../api/types'
 import { Avatar, PasswordInput, PasswordRules } from '../components/AuthFields'
-import { Empty, Notice, Panel, Pill, Spinner } from '../components/ui'
+import { ConfirmButton, Empty, Notice, Panel, Pill, Spinner } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../hooks/useAsync'
 import { normalizeName, passwordOk, ROLE_HINT, ROLE_LABEL, ROLES, USERNAME_RE } from '../lib/auth'
@@ -24,10 +24,6 @@ export default function Users() {
     return () => clearTimeout(t)
   }, [flash])
 
-  if (user?.role !== 'admin') {
-    return <Notice kind="warn" icon={<ShieldAlert size={16} />}>Bu səhifə yalnız admin üçündür.</Notice>
-  }
-
   /** Bir dəyişikliyi et, siyahını və menyudakı nişanı yenilə. */
   async function run(action: () => Promise<void>, ok: string) {
     try {
@@ -45,11 +41,8 @@ export default function Users() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h2>İstifadəçilər</h2>
-          <p>Qeydiyyatdan keçən hər kəs əvvəlcə <b>təsdiq gözləyir</b>. Rolu siz seçirsiniz: {ROLES.map((r) => `${ROLE_LABEL[r].toLowerCase()} (${ROLE_HINT[r]})`).join(', ')}.</p>
-        </div>
+      <div className="section-head">
+        <p>Qeydiyyatdan keçən hər kəs əvvəlcə <b>təsdiq gözləyir</b>. Rolu siz seçirsiniz: {ROLES.map((r) => `${ROLE_LABEL[r].toLowerCase()} (${ROLE_HINT[r]})`).join(', ')}.</p>
         <div className="page-head__tools">
           <button className="icon-btn" onClick={() => void list.reload()} aria-label="Yenilə"><RefreshCw size={16} /></button>
           <button className="btn btn--primary" onClick={() => setCreating(!creating)}><UserPlus size={16} />Yeni istifadəçi</button>
@@ -83,7 +76,7 @@ export default function Users() {
               <thead><tr><th>İstifadəçi</th><th>Rol</th><th className="hide-sm">Yaradılıb</th><th aria-label="Əməliyyat" /></tr></thead>
               <tbody>
                 {active.map((u) => {
-                  const self = u.username === user.username
+                  const self = u.username === user?.username
                   return (
                     <tr key={u.username}>
                       <td><span className="who"><Avatar name={u.username} /><span><span className="mono">{u.username}</span>{self && <> <Pill t="accent" text="siz" /></>}</span></span></td>
@@ -136,22 +129,6 @@ function Request({ account, onApprove, onReject }: { account: UserAccount; onApp
         <ConfirmButton label="Rədd et" confirmLabel="Rədd edilsin?" disabled={busy} onConfirm={() => act(onReject)} />
       </div>
     </article>
-  )
-}
-
-/** Brauzer confirm() əvəzinə: birinci klik düyməni "silah"layır, 3 saniyə ərzində ikinci klik təsdiqdir. */
-function ConfirmButton({ label, confirmLabel, onConfirm, disabled }: { label: string; confirmLabel: string; onConfirm: () => void | Promise<void>; disabled?: boolean }) {
-  const [armed, setArmed] = useState(false)
-  useEffect(() => {
-    if (!armed) return
-    const t = setTimeout(() => setArmed(false), 3000)
-    return () => clearTimeout(t)
-  }, [armed])
-  return (
-    <button className={`btn btn--sm btn--danger ${armed ? 'is-armed' : ''}`} disabled={disabled}
-      onClick={() => { if (armed) { setArmed(false); void onConfirm() } else setArmed(true) }}>
-      <Trash2 size={14} />{armed ? confirmLabel : label}
-    </button>
   )
 }
 

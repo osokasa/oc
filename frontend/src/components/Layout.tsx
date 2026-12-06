@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Award, ChevronDown, ChevronsLeft, Copy, Fingerprint, GitCompareArrows, LayoutDashboard, LogOut, Menu, Server, Settings,
-  ShieldAlert, Users,
+  ShieldAlert, ShieldCheck,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useCurrentScan } from '../context/ScanContext'
@@ -23,7 +23,7 @@ const NAV = [
 
 const TITLES: Record<string, string> = {
   '': 'Overview', assets: 'Assets', services: 'Services', certificates: 'Certificates', lookalikes: 'Lookalikes',
-  findings: 'Findings', changes: 'Changes', settings: 'Ayarlar', users: 'İstifadəçilər',
+  findings: 'Findings', changes: 'Changes', settings: 'Ayarlar', admin: 'Admin panel',
 }
 
 export default function Layout() {
@@ -36,7 +36,7 @@ export default function Layout() {
 
   const scanId = job?.id ?? lastScanId
   const top = location.pathname.split('/')[1]
-  const view = top === 'settings' || top === 'users' ? top : (location.pathname.split('/')[3] ?? '')
+  const view = top === 'settings' || top === 'admin' ? top : (location.pathname.split('/')[3] ?? '')
   const domain = job?.rootDomain
 
   return (
@@ -83,9 +83,9 @@ export default function Layout() {
             <ChevronsLeft size={19} /><span className="nav__label">Yığ</span>
           </button>
           {user?.role === 'admin' && (
-            <NavLink to="/users" title={pendingCount ? `İstifadəçilər: ${pendingCount} sorğu gözləyir` : 'İstifadəçilər'}
+            <NavLink to="/admin" title={pendingCount ? `Admin panel: ${pendingCount} sorğu gözləyir` : 'Admin panel'}
               className={({ isActive }) => `nav__item ${isActive ? 'is-active' : ''}`}>
-              <Users size={19} /><span className="nav__label">İstifadəçilər</span>
+              <ShieldCheck size={19} /><span className="nav__label">Admin panel</span>
               {pendingCount > 0 && <span className="nav__badge" aria-label={`${pendingCount} sorğu gözləyir`}>{pendingCount}</span>}
             </NavLink>
           )}
@@ -157,7 +157,7 @@ function UserMenu() {
             <div><strong className="mono">{user.username}</strong><span>{ROLE_LABEL[user.role]}</span></div>
           </div>
           {user.role === 'admin' && (
-            <button role="menuitem" onClick={() => navigate('/users')}><Users size={16} />İstifadəçilər
+            <button role="menuitem" onClick={() => navigate('/admin')}><ShieldCheck size={16} />Admin panel
               {pendingCount > 0 && <span className="nav__badge">{pendingCount}</span>}</button>
           )}
           <button role="menuitem" onClick={() => navigate('/settings')}><Settings size={16} />Ayarlar</button>

@@ -16,6 +16,8 @@ import ScanShell from './pages/ScanShell'
 import Services from './pages/Services'
 import Settings from './pages/Settings'
 import Users from './pages/Users'
+import AdminShell from './pages/AdminShell'
+import AdminScans from './pages/AdminScans'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, authChecked } = useApp()
@@ -45,7 +47,12 @@ export default function App() {
                 <Route path="changes" element={<Changes />} />
               </Route>
               <Route path="settings" element={<Settings />} />
-              <Route path="users" element={<Users />} />
+              <Route path="admin" element={<AdminShell />}>
+                <Route index element={<Navigate to="users" replace />} />
+                <Route path="users" element={<Users />} />
+                <Route path="scans" element={<AdminScans />} />
+              </Route>
+              <Route path="users" element={<Navigate to="/admin/users" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

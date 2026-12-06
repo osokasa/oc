@@ -4,7 +4,8 @@
 import { azMessage } from '../lib/auth'
 import { ApiError } from './types'
 import type {
-  AiSummary, Api, AuthState, ChatMessage, EvidencePack, ScanJob, ScanResults, SessionInfo, UserAccount,
+  AdminScanList, AiSummary, Api, AuthState, ChatMessage, DeleteScansResult, EvidencePack, ScanJob, ScanResults, SessionInfo,
+  UserAccount,
 } from './types'
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
@@ -83,6 +84,8 @@ export const realApi: Api = {
   approveUser: async (username, role) => { await request(`${user(username)}/approve`, post({ role })) },
   setRole: async (username, role) => { await request(user(username), post({ role }, 'PATCH')) },
   deleteUser: async (username) => { await request(user(username), post(undefined, 'DELETE')) },
+  adminScans: () => request<AdminScanList>('/admin/scans'),
+  deleteScans: (ids) => request<DeleteScansResult>('/admin/scans/delete', post({ ids })),
 
   listScans: () => request<ScanJob[]>('/scans'),
   getScan: (id) => request<ScanJob>(`/scans/${encodeURIComponent(id)}`),

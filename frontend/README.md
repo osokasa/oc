@@ -34,8 +34,12 @@ Production build: `npm run build` → `dist/`, `npm run preview` (the same proxy
 - **Qeydiyyat**: `POST /api/v1/auth/register`. The account is created as a *pending viewer*: it cannot log in
   until an admin approves it. The form checks the same rules as the server (name 3–32 `a-z 0-9 . _ -`,
   password 10+ with upper case, lower case and a digit).
-- **İstifadəçilər** (`#/users`, admins only, badge = waiting requests): approve with a role, reject, change roles,
-  create or delete accounts. An admin cannot delete or demote themselves; the last admin stays admin.
+- **Admin panel** (`#/admin`, admins only, badge = waiting requests):
+  - **İstifadəçilər**: approve with a role, reject, change roles, create or delete accounts. An admin cannot delete
+    or demote themselves; the last admin stays admin.
+  - **Scan-lar**: every scan with who started it, when, how long it took, findings, decisions and the highest risk;
+    filter by status, user or domain; delete one or several (`/api/v1/admin/scans`). Running scans cannot be deleted;
+    while one runs the page refreshes every 5 seconds.
 - `ALLOW_REGISTRATION=0` in the backend `.env` closes registration; the tab then says so.
 
 ## Mock data
@@ -54,7 +58,7 @@ src/
   api/mock.ts         the same interface, from fixtures and an in-memory account list
   components/         Layout (sidebar, topbar, user menu), ScanBox, ChatWidget, FindingDrawer, Decision, AuthFields, ui.tsx
   pages/              Home, Overview, Assets, Services, Certificates, Lookalikes, Findings, Changes, Settings,
-                      Login (login + register tabs), Users
+                      Login (login + register tabs), AdminShell, Users, AdminScans
   lib/format.ts       labels, severity colours
   lib/decision.ts     T·E·C·K / Gözətçi labels
   lib/auth.ts         name and password rules (same as the server), role names, Azerbaijani error messages
