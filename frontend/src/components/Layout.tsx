@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Award, ChevronsLeft, Copy, Fingerprint, GitCompareArrows, LayoutDashboard, Menu, Server, Settings, ShieldAlert,
+  Award, ChevronDown, ChevronsLeft, Copy, Fingerprint, GitCompareArrows, LayoutDashboard, LogOut, Menu, Server, Settings,
+  ShieldAlert, ShieldCheck,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useCurrentScan } from '../context/ScanContext'
+import { ROLE_LABEL } from '../lib/auth'
 import { label } from '../lib/format'
+import { Avatar } from './AuthFields'
 import ChatWidget from './ChatWidget'
+import ScanHistory from './ScanHistory'
 
 const NAV = [
   { key: '', name: 'Overview', icon: LayoutDashboard },
@@ -20,11 +24,11 @@ const NAV = [
 
 const TITLES: Record<string, string> = {
   '': 'Overview', assets: 'Assets', services: 'Services', certificates: 'Certificates', lookalikes: 'Lookalikes',
-  findings: 'Findings', changes: 'Changes', settings: 'Ayarlar',
+  findings: 'Findings', changes: 'Changes', settings: 'Ayarlar', admin: 'Admin panel',
 }
 
 export default function Layout() {
-  const { collapsed, setCollapsed, mock, setMock, lastScanId } = useApp()
+  const { collapsed, setCollapsed, mock, setMock, lastScanId, user, pendingCount } = useApp()
   const { job, results } = useCurrentScan()
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
@@ -32,15 +36,16 @@ export default function Layout() {
   useEffect(() => setMobileOpen(false), [location.pathname])
 
   const scanId = job?.id ?? lastScanId
-  const view = location.pathname.startsWith('/settings') ? 'settings' : (location.pathname.split('/')[3] ?? '')
+  const top = location.pathname.split('/')[1]
+  const view = top === 'settings' || top === 'admin' ? top : (location.pathname.split('/')[3] ?? '')
   const domain = job?.rootDomain
 
   return (
     <div className={`app ${collapsed ? 'is-collapsed' : ''} ${mobileOpen ? 'is-mobile-open' : ''}`}>
       <aside className="sidebar" aria-label="Menyu">
         <NavLink to="/" className="brand" title="Omicron">
-          <span className="brand__mark"><span /></span>
-          <span className="brand__text"><span className="brand__name">Omicron</span><span className="brand__tag">Attack surface</span></span>
+          <span className="brand__mark"><img src={`${import.meta.env.BASE_URL}logo-mark.png`} alt="" /></span>
+          <span className="brand__text"><span className="brand__name" lang="en">OMICRON</span><span className="brand__tag" lang="en">Attack surface &amp; brand</span></span>
         </NavLink>
 
         {domain && (
@@ -74,10 +79,19 @@ export default function Layout() {
           })}
         </nav>
 
+        <ScanHistory />
+
         <div className="sidebar__bottom">
           <button className="collapse-btn collapse-btn--desktop" onClick={() => setCollapsed(!collapsed)} aria-label="Menyunu yığ">
             <ChevronsLeft size={19} /><span className="nav__label">Yığ</span>
           </button>
+          {user?.role === 'admin' && (
+            <NavLink to="/admin" title={pendingCount ? `Admin panel: ${pendingCount} sorğu gözləyir` : 'Admin panel'}
+              className={({ isActive }) => `nav__item ${isActive ? 'is-active' : ''}`}>
+              <ShieldCheck size={19} /><span className="nav__label">Admin panel</span>
+              {pendingCount > 0 && <span className="nav__badge" aria-label={`${pendingCount} sorğu gözləyir`}>{pendingCount}</span>}
+            </NavLink>
+          )}
           <NavLink to="/settings" title="Ayarlar" className={({ isActive }) => `nav__item ${isActive ? 'is-active' : ''}`}>
             <Settings size={19} /><span className="nav__label">Ayarlar</span>
           </NavLink>
@@ -100,6 +114,7 @@ export default function Layout() {
             </button>
             <span className="flag flag--passive" title="Omicron yalnız passiv mənbələrdən istifadə edir">PASSIVE<span className="flag__long">&nbsp;MODE</span></span>
           </div>
+          <UserMenu />
         </header>
         <main className="content" id="main">
           <Outlet />
@@ -107,6 +122,53 @@ export default function Layout() {
       </div>
 
       <ChatWidget />
+    </div>
+  )
+}
+
+/** Sağ yuxarı küncdə: ad, rol, Ayarlar / İstifadəçilər / Çıxış. */
+function UserMenu() {
+  const { user, signOut, pendingCount } = useApp()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => setOpen(false), [location.pathname])
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+
+  if (!user) return null
+  return (
+    <div className="usermenu" ref={ref}>
+      <button className="usermenu__btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Hesab menyusu">
+        <Avatar name={user.username} />
+        <span className="usermenu__name">{user.username}</span>
+        <ChevronDown size={15} className="usermenu__chev" />
+        {user.role === 'admin' && pendingCount > 0 && <span className="usermenu__dot" aria-hidden />}
+      </button>
+      {open && (
+        <div className="usermenu__pop" role="menu">
+          <div className="usermenu__who">
+            <Avatar name={user.username} size={40} />
+            <div><strong className="mono">{user.username}</strong><span>{ROLE_LABEL[user.role]}</span></div>
+          </div>
+          {user.role === 'admin' && (
+            <button role="menuitem" onClick={() => navigate('/admin')}><ShieldCheck size={16} />Admin panel
+              {pendingCount > 0 && <span className="nav__badge">{pendingCount}</span>}</button>
+          )}
+          <button role="menuitem" onClick={() => navigate('/settings')}><Settings size={16} />Ayarlar</button>
+          <button role="menuitem" className="danger" onClick={async () => { await signOut(); navigate('/login', { replace: true }) }}>
+            <LogOut size={16} />Çıxış
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,15 +1,24 @@
 """Security headers added to every response."""
 
-# The pages use no JavaScript at all and only our own CSS file.
+# The server pages use no JavaScript at all and only our own CSS file.
 CONTENT_SECURITY_POLICY = (
     "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; "
+    "frame-ancestors 'none'; base-uri 'none'"
+)
+
+# The React dashboard under /app (frontend/dist): scripts only from our own server, never inline.
+# Inline styles are allowed because React sets style="" attributes (charts, meters); they cannot run code.
+APP_CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "font-src 'self' data:; connect-src 'self'; object-src 'none'; form-action 'self'; "
     "frame-ancestors 'none'; base-uri 'none'"
 )
 
 
 async def add_security_headers(request, call_next):
     response = await call_next(request)
-    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+    is_app = request.url.path == "/app" or request.url.path.startswith("/app/")
+    response.headers["Content-Security-Policy"] = APP_CONTENT_SECURITY_POLICY if is_app else CONTENT_SECURITY_POLICY
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"

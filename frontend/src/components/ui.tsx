@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Inbox, LoaderCircle, Search as SearchIcon, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Inbox, LoaderCircle, Search as SearchIcon, Trash2, X } from 'lucide-react'
 import type { Evidence, RuleHit, Severity } from '../api/types'
 import { label, SEVERITY_COLOR, SEVERITY_LABEL, shortTime, tone } from '../lib/format'
 import type { Tone } from '../lib/format'
@@ -27,7 +27,7 @@ export function Chips({ items }: { items: string[] }) {
   return <span className="chips">{items.map((i) => <span className="chip" key={i}>{i}</span>)}</span>
 }
 
-export function Meter({ value, max = 100, color = 'var(--cyan)' }: { value: number; max?: number; color?: string }) {
+export function Meter({ value, max = 100, color = 'var(--accent-2)' }: { value: number; max?: number; color?: string }) {
   return <span className="meter"><span style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%`, background: color }} /></span>
 }
 
@@ -229,5 +229,21 @@ export function DataTable<T extends { id: string }>({ rows, columns, onRowClick,
         </div>
       )}
     </>
+  )
+}
+
+/** Brauzer confirm() əvəzinə: birinci klik düyməni "silah"layır, 3 saniyə ərzində ikinci klik təsdiqdir. */
+export function ConfirmButton({ label, confirmLabel, onConfirm, disabled, title }: { label: string; confirmLabel: string; onConfirm: () => void | Promise<void>; disabled?: boolean; title?: string }) {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return
+    const t = setTimeout(() => setArmed(false), 3000)
+    return () => clearTimeout(t)
+  }, [armed])
+  return (
+    <button className={`btn btn--sm btn--danger ${armed ? 'is-armed' : ''}`} disabled={disabled} title={title}
+      onClick={() => { if (armed) { setArmed(false); void onConfirm() } else setArmed(true) }}>
+      <Trash2 size={14} />{armed ? confirmLabel : label}
+    </button>
   )
 }

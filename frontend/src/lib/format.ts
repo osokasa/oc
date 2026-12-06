@@ -1,4 +1,4 @@
-import type { Finding, ScanResults, Severity } from '../api/types'
+import type { Severity } from '../api/types'
 
 export const SEVERITIES: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 
@@ -10,10 +10,10 @@ export const SEVERITY_LABEL: Record<Severity, string> = {
 }
 
 export const SEVERITY_COLOR: Record<Severity, string> = {
-  CRITICAL: '#ff3d3d',
-  HIGH: '#ff5b23',
-  MEDIUM: '#f2b84b',
-  LOW: '#18cccd',
+  CRITICAL: '#e5484d',
+  HIGH: '#f2a03d', // brend narıncısından (#DB5227) açıq və sarıya yaxın: düymə ilə qarışmasın
+  MEDIUM: '#e9c046',
+  LOW: '#76828E', // palitradakı slate: aşağı risk sakit görünsün
 }
 
 // Backend kodlarının oxunaqlı adları (app/web/view_helpers.py LABELS ilə eyni məna)
@@ -67,25 +67,6 @@ export function bySeverity<T extends { severity: Severity }>(items: T[]): Record
   const out: Record<Severity, number> = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 }
   for (const item of items) out[item.severity] += 1
   return out
-}
-
-/**
- * Exposure index (0-100): ən riskli 5 tapıntının orta risk balı.
- * Backend tək bir ümumi bal vermir; bu frontend-də hesablanan, izah edilə bilən göstəricidir.
- */
-export function exposureIndex(findings: Finding[]): number {
-  if (!findings.length) return 0
-  const top = [...findings].sort((a, b) => b.riskScore - a.riskScore).slice(0, 5)
-  return Math.round(top.reduce((s, f) => s + f.riskScore, 0) / top.length)
-}
-
-/** Hackability (0-100): internetdən açıq, hücuma yararlı nöqtələrin sayına görə. */
-export function hackability(r: ScanResults): number {
-  const critical = r.services.filter((s) => ['database', 'remote_access', 'file_sharing', 'management_interface', 'medical_imaging'].includes(s.context)).length
-  const kev = r.services.filter((s) => s.exploitedCves.length > 0).length
-  const cves = r.services.filter((s) => s.vulnerabilities.length > 0).length
-  const lookalikes = r.lookalikes.filter((l) => l.candidateStatus !== 'UNVERIFIED').length
-  return Math.min(100, critical * 15 + kev * 20 + cves * 6 + lookalikes * 8)
 }
 
 export function scoreSeverity(score: number): Severity {

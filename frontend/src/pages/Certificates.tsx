@@ -24,9 +24,9 @@ export default function Certificates() {
       </div>
       <div className="grid grid-kpi" style={{ marginBottom: 16 }}>
         <div className="panel kpi"><span className="kpi__label">Cəmi</span><span className="kpi__value">{certs.length}</span></div>
-        <div className="panel kpi"><span className="kpi__label">Etibarlı</span><span className="kpi__value" style={{ color: 'var(--green)' }}>{certs.filter((c) => c.status === 'VALID').length}</span></div>
+        <div className="panel kpi"><span className="kpi__label">Etibarlı</span><span className="kpi__value" style={{ color: 'var(--good)' }}>{certs.filter((c) => c.status === 'VALID').length}</span></div>
         <div className="panel kpi"><span className="kpi__label">Bitir / bitib</span><span className="kpi__value" style={{ color: 'var(--yellow)' }}>{certs.filter(isRisk).length}</span></div>
-        <div className="panel kpi"><span className="kpi__label">Yeni</span><span className="kpi__value" style={{ color: 'var(--orange)' }}>{certs.filter((c) => c.isNew).length}</span></div>
+        <div className="panel kpi"><span className="kpi__label">Yeni</span><span className="kpi__value" style={{ color: 'var(--accent-2)' }}>{certs.filter((c) => c.isNew).length}</span></div>
       </div>
       <div className="toolbar">
         <SearchInput value={q} onChange={setQ} placeholder="Ad, issuer axtar" />

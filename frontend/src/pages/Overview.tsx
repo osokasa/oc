@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, Cell, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Download, Sparkles, TriangleAlert } from 'lucide-react'
+import { Download, Route, Sparkles, TriangleAlert } from 'lucide-react'
 import type { Finding, ScanResults } from '../api/types'
+import { ChainCard, Funnel } from '../components/Decision'
 import FindingDrawer from '../components/FindingDrawer'
 import ScanBox from '../components/ScanBox'
 import { Empty, Gauge, Notice, Panel, Pill, Risk, Sev, Spinner } from '../components/ui'
@@ -10,13 +11,13 @@ import { useApp } from '../context/AppContext'
 import { useResults } from '../context/ScanContext'
 import { useAsync } from '../hooks/useAsync'
 import {
-  bySeverity, countBy, exposureIndex, hackability, label, scoreSeverity, SEVERITIES, SEVERITY_COLOR, SEVERITY_LABEL, shortDate, shortTime,
+  bySeverity, countBy, label, scoreSeverity, SEVERITIES, SEVERITY_COLOR, SEVERITY_LABEL, shortDate, shortTime,
 } from '../lib/format'
 
 const tooltipStyle = {
-  contentStyle: { background: '#161616', border: '1px solid #333', borderRadius: 10, fontSize: 12 },
-  itemStyle: { color: '#f4f4f4' },
-  labelStyle: { color: '#a7a7a7' },
+  contentStyle: { background: '#161a24', border: '1px solid #3F3A42', borderRadius: 10, fontSize: 12 },
+  itemStyle: { color: '#eef0f3' },
+  labelStyle: { color: '#aab3bd' },
   cursor: { fill: 'rgba(255,255,255,0.04)' },
 }
 
@@ -28,16 +29,17 @@ export default function Overview() {
 
   const sev = bySeverity(r.findings)
   const ours = r.assets.filter((a) => a.ownership !== 'THIRD_PARTY')
-  const exposure = exposureIndex(r.findings)
-  const hack = hackability(r)
+  const decision = r.decision
+  const index = decision.riskIndex
   const highPriority = sev.CRITICAL + sev.HIGH
+  const openById = (findingId: string) => setOpen(r.findings.find((f) => f.id === findingId) ?? null)
 
   const sevData = SEVERITIES.map((s) => ({ name: SEVERITY_LABEL[s], value: sev[s], color: SEVERITY_COLOR[s] }))
   const contextData = countBy(r.services, (s) => label(s.context))
   const lookalikeData = [
     { name: 'Feed-lərdə', value: r.lookalikes.filter((l) => l.candidateStatus === 'REPORTED').length, color: SEVERITY_COLOR.CRITICAL },
     { name: 'Mövcud', value: r.lookalikes.filter((l) => l.candidateStatus === 'EXISTS').length, color: SEVERITY_COLOR.HIGH },
-    { name: 'Yoxlanmayıb', value: r.lookalikes.filter((l) => l.candidateStatus === 'UNVERIFIED').length, color: '#3a3a3a' },
+    { name: 'Yoxlanmayıb', value: r.lookalikes.filter((l) => l.candidateStatus === 'UNVERIFIED').length, color: '#3F3A42' },
   ]
   const certData = countBy(r.certificates, (c) => label(c.status))
 
@@ -50,7 +52,7 @@ export default function Overview() {
     const all = await Promise.all(jobs.map((j) => (j.id === id ? Promise.resolve(r) : api.getResults(j.id).catch(() => null))))
     return all.filter((x): x is ScanResults => !!x).map((x, i) => ({
       name: `#${i + 1} ${shortDate(x.scan.createdAt)}`,
-      exposure: exposureIndex(x.findings),
+      exposure: x.decision?.riskIndex ?? 0,
       findings: x.findings.length,
       assets: x.assets.filter((a) => a.ownership !== 'THIRD_PARTY').length,
     }))
@@ -62,7 +64,10 @@ export default function Overview() {
   const csv = api.exportUrl(id, 'csv')
   const json = api.exportUrl(id, 'json')
 
-  const topFindings = useMemo(() => r.findings.slice(0, 6), [r.findings])
+  const queue = useMemo(
+    () => decision.queue.map((qid) => r.findings.find((f) => f.id === qid)).filter((f): f is Finding => !!f),
+    [decision.queue, r.findings],
+  )
 
   return (
     <>
@@ -85,11 +90,21 @@ export default function Overview() {
 
       <div className="stack">
         <div className="grid grid-2">
-          <Gauge value={exposure} color={SEVERITY_COLOR[scoreSeverity(exposure)]} title="Risk indeksi"
-            text={`Ən riskli 5 tapıntının orta balı. ${SEVERITY_LABEL[scoreSeverity(exposure)]} səviyyə.`} />
-          <Gauge value={hack} color={hack >= 70 ? SEVERITY_COLOR.CRITICAL : hack >= 40 ? SEVERITY_COLOR.HIGH : 'var(--cyan)'} title="Hackability"
-            text="İnternetə açıq kritik servislər, KEV-də olan CVE-lər və mövcud lookalike domenlərə görə hesablanır." />
+          <Gauge value={index} color={SEVERITY_COLOR[scoreSeverity(index)]} title="Risk indeksi"
+            text={`Ən yüksək 5 tapıntının çəkili ortası (5, 4, 3, 2, 1): tək bir maksimum yox, növbənin ümumi yükü. ${SEVERITY_LABEL[scoreSeverity(index)]} səviyyə.`} />
+          <Panel title="Səs-küydən qərara" hint="Hər şey toplanır, yalnız qərar tələb edən önə çıxır">
+            <Funnel decision={decision} />
+          </Panel>
         </div>
+
+        <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><Route size={16} color="var(--accent-2)" />Gözətçi: hücum yolları</span>}
+          hint="Tapıntılar birləşəndə hücumçu yolu artıq bilir. Bal aparıcı tapıntınındır, yeni rəqəm yoxdur.">
+          {decision.chains.length ? (
+            <div className="chains">
+              {decision.chains.map((c) => <ChainCard key={c.id} chain={c} onOpen={openById} />)}
+            </div>
+          ) : <Empty text="Tapıntılar hələ bir hücum yoluna düzülmür." />}
+        </Panel>
 
         <div className="grid grid-kpi">
           <Link to="assets" className="panel kpi"><span className="kpi__label">Assets</span><span className="kpi__value">{ours.length}</span>
@@ -105,10 +120,11 @@ export default function Overview() {
         </div>
 
         <div className="grid grid-main">
-          <Panel title="Prioritet tapıntılar" hint="Risk balına görə sıralanıb" action={<Link className="btn btn--sm btn--ghost" to="findings">Hamısı</Link>}>
-            {topFindings.length ? (
+          <Panel title="Qərar növbəsi" hint={`Risk ≥ ${decision.threshold}, riskə görə sıralanıb${decision.hiddenCount ? ` · ${decision.hiddenCount} səs-küy gizlədilib` : ''}`}
+            action={<Link className="btn btn--sm btn--ghost" to="findings">Hamısı</Link>}>
+            {queue.length ? (
               <ul className="prio">
-                {topFindings.map((f) => (
+                {queue.slice(0, 8).map((f) => (
                   <li key={f.id}>
                     <button className="prio__item" onClick={() => setOpen(f)}>
                       <Risk score={f.riskScore} severity={f.severity} />
@@ -118,7 +134,7 @@ export default function Overview() {
                   </li>
                 ))}
               </ul>
-            ) : <Empty text="Riskli servis və ya lookalike tapılmadı." />}
+            ) : <Empty text="Qərar tələb edən tapıntı yoxdur." />}
           </Panel>
 
           <Panel title="Tapıntılar səviyyəyə görə">
@@ -145,9 +161,9 @@ export default function Overview() {
                 <ResponsiveContainer>
                   <BarChart data={contextData} layout="vertical" margin={{ left: 0, right: 12 }}>
                     <XAxis type="number" hide allowDecimals={false} />
-                    <YAxis type="category" dataKey="name" width={110} tick={{ fill: '#a7a7a7', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" width={110} tick={{ fill: '#aab3bd', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip {...tooltipStyle} />
-                    <Bar dataKey="value" name="Servis" fill="var(--cyan)" radius={[0, 6, 6, 0]} barSize={16} />
+                    <Bar dataKey="value" name="Servis" fill="var(--accent-2)" radius={[0, 6, 6, 0]} barSize={16} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -171,13 +187,13 @@ export default function Overview() {
               <div style={{ height: 220 }}>
                 <ResponsiveContainer>
                   <LineChart data={history.data ?? []} margin={{ left: -20, right: 8, top: 8 }}>
-                    <CartesianGrid stroke="#222" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: '#6b6b6b', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#6b6b6b', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <CartesianGrid stroke="#222733" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fill: '#76828E', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: '#76828E', fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip {...tooltipStyle} />
-                    <Line type="monotone" dataKey="exposure" name="Risk indeksi" stroke="var(--orange)" strokeWidth={2.5} dot={{ r: 4 }} />
-                    <Line type="monotone" dataKey="findings" name="Tapıntılar" stroke="var(--cyan)" strokeWidth={2} dot={{ r: 3 }} />
-                    <Line type="monotone" dataKey="assets" name="Assets" stroke="#777" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
+                    <Line type="monotone" dataKey="exposure" name="Risk indeksi" stroke="var(--accent)" strokeWidth={2.5} dot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="findings" name="Tapıntılar" stroke="var(--accent-2)" strokeWidth={2} dot={{ r: 3 }} />
+                    <Line type="monotone" dataKey="assets" name="Assets" stroke="#76828E" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -187,7 +203,7 @@ export default function Overview() {
 
         <div className="grid grid-main">
           <div className="stack">
-            <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><Sparkles size={16} color="var(--cyan)" />AI fəaliyyət planı</span>}
+            <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><Sparkles size={16} color="var(--accent-2)" />AI fəaliyyət planı</span>}
               hint="Yalnız tapıntı başlıqları, balları və səbəbləri göndərilir"
               action={canWrite && (
                 <div style={{ display: 'flex', gap: 6 }}>

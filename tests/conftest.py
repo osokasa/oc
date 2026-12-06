@@ -30,12 +30,13 @@ def client(tmp_path, monkeypatch):
     from app import config
     from app.core import database
     from app.main import app
-    from app.security.rate_limit import failed_logins, started_scans
+    from app.security.rate_limit import failed_logins, registrations, started_scans
 
     monkeypatch.setattr(config, "DATABASE_FILE", str(tmp_path / "test.db"))
     database.create_tables()
     failed_logins.events.clear()
     started_scans.events.clear()
+    registrations.events.clear()
     return TestClient(app)
 
 
@@ -54,6 +55,14 @@ def log_in(client, username, role):
                            follow_redirects=False)
     assert response.status_code == 303
     return client.get("/api/v1/session").json()["csrfToken"]
+
+
+def log_in_admin(client, username="rufat"):
+    """An admin who also typed the password again for the admin panel. Returns the CSRF token."""
+    csrf = log_in(client, username, "admin")
+    response = client.post("/api/v1/admin/unlock", json={"password": PASSWORD}, headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 200, response.text
+    return csrf
 
 
 def start_demo_scan(client, csrf, domain="northstar.example"):

@@ -9,7 +9,10 @@ import secrets
 
 from fastapi import Request
 
-from app.security.users import find_user
+from app import config
+from app.core.time_utils import now_utc
+from app.security import audit
+from app.security.users import count_users, find_user
 
 
 class LoginRequired(Exception):
@@ -18,6 +21,10 @@ class LoginRequired(Exception):
 
 class PermissionDenied(Exception):
     """Raised when the user is logged in but their role may not do this."""
+
+
+class AdminLocked(Exception):
+    """An admin page or API needs the password again (see unlock_admin)."""
 
 
 def log_in(request: Request, user):
@@ -39,10 +46,11 @@ def current_user(request: Request):
     if not username:
         return None
     user = find_user(username)
-    if user is None:
+    if user is None or user["status"] != "active":
         request.session.clear()
         return None
-    return {"username": user["username"], "role": user["role"]}
+    return {"username": user["username"], "role": user["role"],
+            "termsAccepted": user["terms_version"] == config.TERMS_VERSION}
 
 
 def require_user(request: Request):
@@ -59,9 +67,46 @@ def require_role(*roles):
         """The real check: logged in and one of the allowed roles."""
         user = require_user(request)
         if user["role"] not in roles:
+            audit.record(request, "ACCESS_DENIED", target=request.url.path, detail=f"role {user['role']}",
+                         outcome="denied")
             raise PermissionDenied()
         return user
     return check
+
+
+def admin_unlocked_until(request: Request):
+    """Unix time until which the admin pages are open in this session (0 = locked)."""
+    return float(request.session.get("admin_until", 0))
+
+
+def unlock_admin(request: Request):
+    """Open the admin pages for ADMIN_UNLOCK_MINUTES (the caller has checked the password)."""
+    until = now_utc().timestamp() + config.ADMIN_UNLOCK_MINUTES * 60
+    request.session["admin_until"] = until
+    return until
+
+
+def lock_admin(request: Request):
+    request.session.pop("admin_until", None)
+
+
+def session_info(request: Request, user):
+    """What the frontend needs to know about the logged-in user (no secrets)."""
+    info = {"username": user["username"], "role": user["role"], "termsAccepted": user["termsAccepted"]}
+    if user["role"] == "admin":
+        info["pendingCount"] = count_users("pending")
+        until = admin_unlocked_until(request)
+        info["adminUnlockedUntil"] = until if until > now_utc().timestamp() else None
+    return info
+
+
+def require_unlocked_admin(request: Request):
+    """FastAPI dependency for the admin panel: admin role AND the password typed again recently.
+    Someone at an admin's unlocked computer still cannot open the panel."""
+    user = require_role("admin")(request)
+    if admin_unlocked_until(request) <= now_utc().timestamp():
+        raise AdminLocked()
+    return user
 
 
 def csrf_token(request: Request):

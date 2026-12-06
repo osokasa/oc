@@ -1,8 +1,12 @@
 // Real backend client. Brauzer session cookie-ni özü göndərir (credentials: 'include').
-// Dev rejimdə Vite /api, /login, /logout, /scans/*/export sorğularını backend-ə proxy edir (vite.config.ts),
+// Dev rejimdə Vite /api və /scans/*/export sorğularını backend-ə proxy edir (vite.config.ts),
 // ona görə hər şey eyni origin-dən gəlir və cookie problemi olmur.
+import { azMessage } from '../lib/auth'
 import { ApiError } from './types'
-import type { AiSummary, Api, ChatMessage, ScanJob, ScanResults, SessionInfo } from './types'
+import type {
+  AdminScanList, AiSummary, Api, AuditEntry, AuditList, AuthState, ChatMessage, DeleteScansResult, EvidencePack, ScanJob,
+  ScanResults, SessionInfo, UserAccount,
+} from './types'
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 const API = `${BASE}/api/v1`
@@ -30,17 +34,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!response.ok) {
     const err = (body ?? {}) as { code?: string; message?: string }
-    throw new ApiError(response.status, err.code ?? `HTTP_${response.status}`, err.message ?? `Server HTTP ${response.status} qaytardı.`)
+    // Vite proxy backend-ə çata bilməyəndə 502/503/504 qaytarır, amma bizim JSON formamızda yox
+    if (!err.code && response.status >= 502 && response.status <= 504) {
+      throw new ApiError(0, 'BACKEND_DOWN', 'Backend-ə qoşulmaq olmadı. Backend işləyir? (python run.py)')
+    }
+    const code = err.code ?? `HTTP_${response.status}`
+    // Admin panelin kilidi vaxt bitəndə bağlanıb: AppContext sessiyanı yeniləyir və kilid ekranı çıxır
+    if (code === 'ADMIN_LOCKED') window.dispatchEvent(new Event('omicron:admin-locked'))
+    throw new ApiError(response.status, code, azMessage(code, err.message ?? `Server HTTP ${response.status} qaytardı.`))
   }
   return body as T
 }
 
-/** Backend-in /login HTML formasından CSRF token-i oxuyur (login üçün JSON endpoint yoxdur). */
-async function loginFormToken(): Promise<string> {
-  const html = await fetch(`${BASE}/login`, { credentials: 'include' }).then((r) => r.text())
-  const match = html.match(/name="csrf" value="([^"]+)"/)
-  return match?.[1] ?? ''
-}
+const post = (body?: unknown, method = 'POST'): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) })
+const user = (name: string) => `/users/${encodeURIComponent(name)}`
 
 export const realApi: Api = {
   demoDomains: ['northstar.example', 'lumorabank.test', 'selviaclinic.test', 'zirvon.test'],
@@ -51,28 +58,47 @@ export const realApi: Api = {
     return info
   },
 
+  async authState() {
+    const state = await request<AuthState>('/auth/state')
+    csrfToken = state.csrfToken
+    return state
+  },
+
+  // Login yeni session açır, ona görə cavabdakı yeni CSRF token-i saxlayırıq.
   async login(username, password) {
-    const token = await loginFormToken()
-    const form = new URLSearchParams({ username, password, csrf: token })
-    let response: Response
-    try {
-      response = await fetch(`${BASE}/login`, { method: 'POST', body: form, credentials: 'include', redirect: 'follow' })
-    } catch {
-      throw new ApiError(0, 'NETWORK', 'Backend-ə qoşulmaq olmadı. Server işləyir?')
-    }
-    if (response.status === 429) throw new ApiError(429, 'RATE_LIMITED', 'Çox səhv cəhd. 10 dəqiqə gözləyin.')
-    if (response.status === 401) throw new ApiError(401, 'BAD_LOGIN', 'İstifadəçi adı və ya şifrə səhvdir.')
-    if (!response.ok) throw new ApiError(response.status, 'LOGIN_FAILED', 'Giriş alınmadı.')
-    await realApi.session() // session cookie işləyirmi? + yeni CSRF token
+    await realApi.authState() // təzə CSRF token (köhnə tab-da token köhnəlmiş ola bilər)
+    const data = await request<{ csrfToken: string }>('/auth/login', post({ username, password }))
+    csrfToken = data.csrfToken
+  },
+
+  async register(username, password, note, termsVersion) {
+    await realApi.authState()
+    await request('/auth/register', post({ username, password, note, acceptTerms: true, termsVersion }))
+  },
+
+  acceptTerms: async (termsVersion) => { await request('/auth/accept-terms', post({ termsVersion })) },
+  myActivity: () => request<AuditEntry[]>('/me/activity'),
+  unlockAdmin: async (password) => { await request('/admin/unlock', post({ password })) },
+  lockAdmin: async () => { await request('/admin/lock', post()) },
+  audit: (params) => {
+    const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][])
+    return request<AuditList>(`/admin/audit?${query}`)
   },
 
   async logout() {
-    const form = new URLSearchParams({ csrf: csrfToken })
-    await fetch(`${BASE}/logout`, { method: 'POST', body: form, credentials: 'include' }).catch(() => undefined)
+    await request('/auth/logout', post()).catch(() => undefined)
     csrfToken = ''
   },
 
-  listScans: () => request<ScanJob[]>('/scans'),
+  listUsers: () => request<UserAccount[]>('/users'),
+  createUser: async (username, password, role) => { await request('/users', post({ username, password, role })) },
+  approveUser: async (username, role) => { await request(`${user(username)}/approve`, post({ role })) },
+  setRole: async (username, role) => { await request(user(username), post({ role }, 'PATCH')) },
+  deleteUser: async (username) => { await request(user(username), post(undefined, 'DELETE')) },
+  adminScans: () => request<AdminScanList>('/admin/scans'),
+  deleteScans: (ids) => request<DeleteScansResult>('/admin/scans/delete', post({ ids })),
+
+  listScans: (options = {}) => request<ScanJob[]>(`/scans?mine=${options.mine ? 'true' : 'false'}&limit=${options.limit ?? 20}`),
   getScan: (id) => request<ScanJob>(`/scans/${encodeURIComponent(id)}`),
   getResults: (id) => request<ScanResults>(`/scans/${encodeURIComponent(id)}/results`),
 
@@ -105,4 +131,7 @@ export const realApi: Api = {
   },
 
   exportUrl: (id, type) => `${BASE}/scans/${encodeURIComponent(id)}/export/${type}`,
+
+  evidencePack: (scanId, findingId) =>
+    request<EvidencePack>(`/scans/${encodeURIComponent(scanId)}/findings/${encodeURIComponent(findingId)}/evidence-pack`),
 }

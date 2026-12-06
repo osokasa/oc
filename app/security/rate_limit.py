@@ -36,5 +36,7 @@ class RateLimiter:
 
 # 5 wrong passwords in 10 minutes block that username from that address.
 failed_logins = RateLimiter(max_events=5, window_seconds=600)
+# One address may send at most 5 registration requests per hour (stops account spam).
+registrations = RateLimiter(max_events=5, window_seconds=3600)
 # One user may start at most 10 scans in 10 minutes (protects the API quotas).
 started_scans = RateLimiter(max_events=10, window_seconds=600)
