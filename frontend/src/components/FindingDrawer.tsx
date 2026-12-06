@@ -32,7 +32,7 @@ export default function FindingDrawer({ finding, onClose }: { finding: Finding |
           )}
           <section>
             <h4>Nə etməli</h4>
-            <p className="ai-text" style={{ borderLeftColor: 'var(--orange)' }}>{finding.recommendedAction}</p>
+            <p className="ai-text" style={{ borderLeftColor: 'var(--accent)' }}>{finding.recommendedAction}</p>
             <div style={{ marginTop: 10 }}><EvidencePackButton finding={finding} /></div>
           </section>
           <section>

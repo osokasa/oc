@@ -32,7 +32,7 @@ export default function Login() {
   return (
     <div className="login">
       <form className="login__card" onSubmit={onSubmit}>
-        <div className="brand"><span className="brand__mark"><span /></span><span><span className="brand__name">Omicron</span><span className="brand__tag">Attack surface</span></span></div>
+        <img className="login__logo" src={`${import.meta.env.BASE_URL}logo-full.png`} alt="Omicron: External Attack Surface & Brand Protection" />
         <div>
           <h1>Daxil ol</h1>
           <p className="muted" style={{ marginTop: 6 }}>Omicron həssas təhlükəsizlik datası göstərir, ona görə hər səhifə hesab tələb edir. Hesabı admin yaradır.</p>

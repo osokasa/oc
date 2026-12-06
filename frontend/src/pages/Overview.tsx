@@ -15,9 +15,9 @@ import {
 } from '../lib/format'
 
 const tooltipStyle = {
-  contentStyle: { background: '#161616', border: '1px solid #333', borderRadius: 10, fontSize: 12 },
-  itemStyle: { color: '#f4f4f4' },
-  labelStyle: { color: '#a7a7a7' },
+  contentStyle: { background: '#121a29', border: '1px solid #2a3850', borderRadius: 10, fontSize: 12 },
+  itemStyle: { color: '#eef3fb' },
+  labelStyle: { color: '#9fb0c8' },
   cursor: { fill: 'rgba(255,255,255,0.04)' },
 }
 
@@ -39,7 +39,7 @@ export default function Overview() {
   const lookalikeData = [
     { name: 'Feed-lərdə', value: r.lookalikes.filter((l) => l.candidateStatus === 'REPORTED').length, color: SEVERITY_COLOR.CRITICAL },
     { name: 'Mövcud', value: r.lookalikes.filter((l) => l.candidateStatus === 'EXISTS').length, color: SEVERITY_COLOR.HIGH },
-    { name: 'Yoxlanmayıb', value: r.lookalikes.filter((l) => l.candidateStatus === 'UNVERIFIED').length, color: '#3a3a3a' },
+    { name: 'Yoxlanmayıb', value: r.lookalikes.filter((l) => l.candidateStatus === 'UNVERIFIED').length, color: '#2a3850' },
   ]
   const certData = countBy(r.certificates, (c) => label(c.status))
 
@@ -97,7 +97,7 @@ export default function Overview() {
           </Panel>
         </div>
 
-        <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><Route size={16} color="var(--orange)" />Gözətçi: hücum yolları</span>}
+        <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><Route size={16} color="var(--accent-2)" />Gözətçi: hücum yolları</span>}
           hint="Tapıntılar birləşəndə hücumçu yolu artıq bilir. Bal aparıcı tapıntınındır, yeni rəqəm yoxdur.">
           {decision.chains.length ? (
             <div className="chains">
@@ -161,9 +161,9 @@ export default function Overview() {
                 <ResponsiveContainer>
                   <BarChart data={contextData} layout="vertical" margin={{ left: 0, right: 12 }}>
                     <XAxis type="number" hide allowDecimals={false} />
-                    <YAxis type="category" dataKey="name" width={110} tick={{ fill: '#a7a7a7', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" width={110} tick={{ fill: '#9fb0c8', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip {...tooltipStyle} />
-                    <Bar dataKey="value" name="Servis" fill="var(--cyan)" radius={[0, 6, 6, 0]} barSize={16} />
+                    <Bar dataKey="value" name="Servis" fill="var(--accent-2)" radius={[0, 6, 6, 0]} barSize={16} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -187,13 +187,13 @@ export default function Overview() {
               <div style={{ height: 220 }}>
                 <ResponsiveContainer>
                   <LineChart data={history.data ?? []} margin={{ left: -20, right: 8, top: 8 }}>
-                    <CartesianGrid stroke="#222" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: '#6b6b6b', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#6b6b6b', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <CartesianGrid stroke="#1c2638" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fill: '#64748f', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: '#64748f', fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip {...tooltipStyle} />
-                    <Line type="monotone" dataKey="exposure" name="Risk indeksi" stroke="var(--orange)" strokeWidth={2.5} dot={{ r: 4 }} />
-                    <Line type="monotone" dataKey="findings" name="Tapıntılar" stroke="var(--cyan)" strokeWidth={2} dot={{ r: 3 }} />
-                    <Line type="monotone" dataKey="assets" name="Assets" stroke="#777" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
+                    <Line type="monotone" dataKey="exposure" name="Risk indeksi" stroke="var(--accent)" strokeWidth={2.5} dot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="findings" name="Tapıntılar" stroke="var(--accent-2)" strokeWidth={2} dot={{ r: 3 }} />
+                    <Line type="monotone" dataKey="assets" name="Assets" stroke="#64748f" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -203,7 +203,7 @@ export default function Overview() {
 
         <div className="grid grid-main">
           <div className="stack">
-            <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><Sparkles size={16} color="var(--cyan)" />AI fəaliyyət planı</span>}
+            <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><Sparkles size={16} color="var(--accent-2)" />AI fəaliyyət planı</span>}
               hint="Yalnız tapıntı başlıqları, balları və səbəbləri göndərilir"
               action={canWrite && (
                 <div style={{ display: 'flex', gap: 6 }}>

@@ -39,8 +39,8 @@ export default function Layout() {
     <div className={`app ${collapsed ? 'is-collapsed' : ''} ${mobileOpen ? 'is-mobile-open' : ''}`}>
       <aside className="sidebar" aria-label="Menyu">
         <NavLink to="/" className="brand" title="Omicron">
-          <span className="brand__mark"><span /></span>
-          <span className="brand__text"><span className="brand__name">Omicron</span><span className="brand__tag">Attack surface</span></span>
+          <span className="brand__mark"><img src={`${import.meta.env.BASE_URL}logo-mark.png`} alt="" /></span>
+          <span className="brand__text"><span className="brand__name" lang="en">OMICRON</span><span className="brand__tag" lang="en">Attack surface &amp; brand</span></span>
         </NavLink>
 
         {domain && (

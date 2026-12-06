@@ -27,7 +27,7 @@ export function Chips({ items }: { items: string[] }) {
   return <span className="chips">{items.map((i) => <span className="chip" key={i}>{i}</span>)}</span>
 }
 
-export function Meter({ value, max = 100, color = 'var(--cyan)' }: { value: number; max?: number; color?: string }) {
+export function Meter({ value, max = 100, color = 'var(--accent-2)' }: { value: number; max?: number; color?: string }) {
   return <span className="meter"><span style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%`, background: color }} /></span>
 }
 
