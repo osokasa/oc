@@ -1,7 +1,8 @@
 # Omicron — Frontend
 
 React + TypeScript + Vite dashboard for the Omicron backend (`app/api/routes.py`, `/api/v1`).
-**No change to the backend is needed**: the frontend uses the existing JSON API and the existing `/login` form.
+It talks only to the JSON API: login, registration and user management use `/api/v1/auth/*` and `/api/v1/users`
+(see [docs/API.md](../docs/API.md)). The old server-rendered pages (`/login`, `/users` ...) still work next to it.
 
 ## Running
 
@@ -19,8 +20,7 @@ npm install
 npm run dev              # http://localhost:5173
 ```
 
-Vite forwards `/api`, `/login`, `/logout` and `/scans/*/export` to the backend, so the session cookie and CSRF work
-just like on the old pages. If the backend runs on HTTPS (`make_dev_cert.py` → 8443), create `frontend/.env.local`:
+Vite forwards `/api` and `/scans/*/export` to the backend, so the session cookie and CSRF work from the same origin. If the backend runs on HTTPS (`make_dev_cert.py` → 8443), create `frontend/.env.local`:
 
 ```
 BACKEND_URL=https://127.0.0.1:8443
@@ -28,9 +28,20 @@ BACKEND_URL=https://127.0.0.1:8443
 
 Production build: `npm run build` → `dist/`, `npm run preview` (the same proxy works there too).
 
+## Login and registration
+
+- **Daxil ol**: `POST /api/v1/auth/login`. Wrong password, lockout (5 tries → 10 min) and "account pending" each get their own message.
+- **Qeydiyyat**: `POST /api/v1/auth/register`. The account is created as a *pending viewer*: it cannot log in
+  until an admin approves it. The form checks the same rules as the server (name 3–32 `a-z 0-9 . _ -`,
+  password 10+ with upper case, lower case and a digit).
+- **İstifadəçilər** (`#/users`, admins only, badge = waiting requests): approve with a role, reject, change roles,
+  create or delete accounts. An admin cannot delete or demote themselves; the last admin stays admin.
+- `ALLOW_REGISTRATION=0` in the backend `.env` closes registration; the tab then says so.
+
 ## Mock data
 
-The **mock data** button in the top-right corner (or Settings) works without a backend. The data comes from the backend's own
+The **mock data** button in the top-right corner (or Settings) works without a backend. In mock mode any name and
+password logs in, registration and the users page work in memory (reset on reload). The data comes from the backend's own
 demo scans (`demo_data/*.json` → real scan → `src/mock/fixtures.json`), so it is in exactly the API format.
 Handy for presentations. To open in mock mode by default: `VITE_DEFAULT_MOCK=true`.
 
@@ -39,11 +50,14 @@ Handy for presentations. To open in mock mode by default: `VITE_DEFAULT_MOCK=tru
 ```
 src/
   api/types.ts        response types of the backend (field names match the backend)
-  api/client.ts       real API: session, login (via the /login form), scans, results, ai-summary, chat
-  api/mock.ts         the same interface, from fixtures
-  components/         Layout (sidebar + topbar), ScanBox, ChatWidget, FindingDrawer, ui.tsx (table, drawer, pill...)
-  pages/              Home, Overview, Assets, Services, Certificates, Lookalikes, Findings, Changes, Settings, Login
-  lib/format.ts       labels, colours, risk index / hackability calculation
+  api/client.ts       real API: auth (state, login, register, logout), users, scans, results, ai-summary, chat
+  api/mock.ts         the same interface, from fixtures and an in-memory account list
+  components/         Layout (sidebar, topbar, user menu), ScanBox, ChatWidget, FindingDrawer, Decision, AuthFields, ui.tsx
+  pages/              Home, Overview, Assets, Services, Certificates, Lookalikes, Findings, Changes, Settings,
+                      Login (login + register tabs), Users
+  lib/format.ts       labels, severity colours
+  lib/decision.ts     T·E·C·K / Gözətçi labels
+  lib/auth.ts         name and password rules (same as the server), role names, Azerbaijani error messages
 ```
 
 ## For Rüfət: connecting the AI chat bot
@@ -67,8 +81,9 @@ The 4 checkboxes under the search (Subdomain, Açıq portlar, Sertifikat, Lookal
 (Pydantic ignores extra fields) and runs every module. To make the selection actually work, add
 `modules: list[str]` to `ScanRequest` and skip the steps in `collect_results()`.
 
-## Indicators computed on the frontend
+## Colours
 
-The backend does not give one overall score, so the Overview has 2 indicators computed on the frontend (`src/lib/format.ts`):
-- **Risk indeksi**: the average risk score of the 5 riskiest findings.
-- **Hackability**: critical exposed services ×15 + services with a CVE in KEV ×20 + services with a CVE ×6 + existing lookalikes ×8 (max 100).
+The palette lives in `src/index.css` (`:root`): `#0A0C12` background, `#023661` navy (active menu, highlight cards),
+`#3F3A42` borders, `#76828E` secondary text and LOW severity, `#DB5227` orange (buttons, focus, active state).
+Severity colours stay separate (`src/lib/format.ts`). Risk index, decision queue and attack paths come from the backend
+(`decision` in `/results`, see [docs/DECISION_MODEL.md](../docs/DECISION_MODEL.md)); the frontend computes no score.

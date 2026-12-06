@@ -30,12 +30,13 @@ def client(tmp_path, monkeypatch):
     from app import config
     from app.core import database
     from app.main import app
-    from app.security.rate_limit import failed_logins, started_scans
+    from app.security.rate_limit import failed_logins, registrations, started_scans
 
     monkeypatch.setattr(config, "DATABASE_FILE", str(tmp_path / "test.db"))
     database.create_tables()
     failed_logins.events.clear()
     started_scans.events.clear()
+    registrations.events.clear()
     return TestClient(app)
 
 

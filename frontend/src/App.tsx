@@ -15,10 +15,11 @@ import Overview from './pages/Overview'
 import ScanShell from './pages/ScanShell'
 import Services from './pages/Services'
 import Settings from './pages/Settings'
+import Users from './pages/Users'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, authChecked } = useApp()
-  if (!authChecked) return <div className="login"><Spinner size={28} /></div>
+  if (!authChecked) return <div className="boot"><Spinner size={28} /></div>
   if (!user) return <Navigate to="/login" replace />
   return children
 }
@@ -31,6 +32,7 @@ export default function App() {
         <HashRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Login />} />
             <Route element={<RequireAuth><Layout /></RequireAuth>}>
               <Route index element={<Home />} />
               <Route path="scan/:scanId" element={<ScanShell />}>
@@ -43,6 +45,7 @@ export default function App() {
                 <Route path="changes" element={<Changes />} />
               </Route>
               <Route path="settings" element={<Settings />} />
+              <Route path="users" element={<Users />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

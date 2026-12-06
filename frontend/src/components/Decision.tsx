@@ -115,7 +115,7 @@ export function EvidencePackButton({ finding }: { finding: Finding }) {
         {state.busy ? <Spinner size={14} /> : <Download size={14} />}Sübut paketi (JSON)
       </button>
       {state.seal && <span className="small faint" title={state.seal}><ShieldCheck size={13} /> SHA-256: <span className="mono">{state.seal.slice(0, 16)}…</span></span>}
-      {state.error && <span className="small" style={{ color: '#ff8a8a' }}>{state.error}</span>}
+      {state.error && <span className="small" style={{ color: '#f28b8e' }}>{state.error}</span>}
     </div>
   )
 }

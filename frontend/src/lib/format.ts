@@ -10,10 +10,10 @@ export const SEVERITY_LABEL: Record<Severity, string> = {
 }
 
 export const SEVERITY_COLOR: Record<Severity, string> = {
-  CRITICAL: '#ff4d5e',
-  HIGH: '#ff8a3d',
-  MEDIUM: '#f5c044',
-  LOW: '#7f95c2', // brend mavisindən fərqli: aşağı risk vurğu rəngi ilə qarışmasın
+  CRITICAL: '#e5484d',
+  HIGH: '#f2a03d', // brend narıncısından (#DB5227) açıq və sarıya yaxın: düymə ilə qarışmasın
+  MEDIUM: '#e9c046',
+  LOW: '#76828E', // palitradakı slate: aşağı risk sakit görünsün
 }
 
 // Backend kodlarının oxunaqlı adları (app/web/view_helpers.py LABELS ilə eyni məna)

@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   const target = env.BACKEND_URL || 'http://127.0.0.1:8000'
   // Frontend eyni origin-dən işləsin deyə bu yollar backend-ə ötürülür (session cookie + CSRF üçün vacibdir)
   const proxy = Object.fromEntries(
-    ['/api', '/login', '/logout', '^/scans/[^/]+/export'].map((path) => [path, { target, changeOrigin: true, secure: false }]),
+    ['/api', '^/scans/[^/]+/export'].map((path) => [path, { target, changeOrigin: true, secure: false }]),
   )
   return {
     base: './',

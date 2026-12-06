@@ -7,8 +7,8 @@ import logging
 from fastapi import APIRouter, Depends, Form, Request
 
 from app.security import users
-from app.security.rate_limit import failed_logins
-from app.security.sessions import check_csrf, current_user, log_in, log_out, require_role
+from app.security.login_flow import attempt_login
+from app.security.sessions import check_csrf, current_user, log_out, require_role
 from app.web.render import go, page
 
 logger = logging.getLogger(__name__)
@@ -28,19 +28,13 @@ def login(request: Request, username: str = Form(max_length=64), password: str =
           csrf: str = Form(max_length=64)):
     """Check CSRF, the lockout and the password, then start the session."""
     check_csrf(request, csrf)
-    address = request.client.host if request.client else "unknown address"
-    limit_key = f"{username.strip().lower()}|{address}"
-    if failed_logins.is_blocked(limit_key):
+    result, _ = attempt_login(request, username, password)
+    if result == "blocked":
         return page(request, "login.html", {"error": "Too many wrong passwords. Wait 10 minutes."}, 429)
-    user = users.check_login(username, password)
-    if user is None:
-        failed_logins.add(limit_key)
-        # The typed name is not logged: people sometimes type their password into the name field.
-        logger.warning("Failed login from %s", address)
+    if result == "bad":
         return page(request, "login.html", {"error": "Wrong username or password."}, 401)
-    failed_logins.reset(limit_key)
-    log_in(request, user)
-    logger.info("User %s logged in", user["username"])
+    if result == "pending":
+        return page(request, "login.html", {"error": "Your account is waiting for an admin's approval."}, 403)
     return go("/")
 
 

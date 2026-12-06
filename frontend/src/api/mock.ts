@@ -1,7 +1,8 @@
 // Mock data rejimi: backend olmadan işləyir. Data backend-in özünün demo scan-larından götürülüb
 // (demo_data/*.json -> real scan -> src/mock/fixtures.json), yəni format real API ilə eynidir.
+import { normalizeName, passwordChecks, USERNAME_RE } from '../lib/auth'
 import { ApiError } from './types'
-import type { Api, EvidencePack, ScanJob, ScanResults } from './types'
+import type { Api, EvidencePack, Role, ScanJob, ScanResults, SessionInfo, UserAccount } from './types'
 
 let fixtures: ScanResults[] | null = null
 const runtime: ScanResults[] = [] // mock rejimdə "başladılan" scan-lar
@@ -28,14 +29,99 @@ function jobOf(r: ScanResults): ScanJob {
   return done ? r.scan : { ...r.scan, status: 'RUNNING', completedAt: null }
 }
 
+// Mock hesablar yaddaşda saxlanır (səhifə yenilənəndə sıfırlanır). Backend-in qaydaları ilə eyni davranır:
+// qeydiyyat "pending" hesab yaradır, admin təsdiqləyənə qədər həmin hesabla daxil olmaq olmur.
+interface MockAccount extends UserAccount { password: string }
+const accounts: MockAccount[] = [
+  { username: 'demo', role: 'admin', status: 'active', note: '', createdAt: '2026-12-01T09:00:00Z', password: '' },
+  { username: 'aysel', role: 'analyst', status: 'active', note: '', createdAt: '2026-12-02T10:30:00Z', password: '' },
+  { username: 'nihad.soc', role: 'viewer', status: 'pending', note: 'SOC komandası. Nəticələrə baxmaq üçün giriş istəyirəm.', createdAt: '2026-12-05T14:12:00Z', password: 'Mock-Password-1' },
+]
+let current: SessionInfo | null = { username: 'demo', role: 'admin', csrfToken: 'mock' }
+
+const fail = (status: number, code: string, message: string): never => { throw new ApiError(status, code, message) }
+const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z')
+const find = (name: string) => accounts.find((a) => a.username === normalizeName(name))
+const admins = () => accounts.filter((a) => a.status === 'active' && a.role === 'admin').length
+
+function requireAdmin() {
+  if (!current) fail(401, 'LOGIN_REQUIRED', 'Daxil olun.')
+  if (current?.role !== 'admin') fail(403, 'FORBIDDEN', 'Bu əməliyyat yalnız admin üçündür.')
+}
+
+function newAccount(username: string, password: string, role: Role, status: MockAccount['status'], note = '') {
+  const name = normalizeName(username)
+  if (!USERNAME_RE.test(name)) fail(400, 'INVALID_USER', 'İstifadəçi adı: 3–32 simvol; kiçik hərf, rəqəm, nöqtə, tire və ya alt xətt.')
+  if (!passwordChecks(password).every((c) => c.ok)) fail(400, 'INVALID_USER', 'Şifrə qaydalara uyğun deyil.')
+  if (find(name)) fail(400, 'INVALID_USER', 'Bu istifadəçi adı artıq tutulub.')
+  accounts.push({ username: name, role, status, note: note.trim().slice(0, 200), createdAt: stamp(), password })
+}
+
 export const mockApi: Api = {
   demoDomains: ['northstar.example', 'lumorabank.test', 'selviaclinic.test', 'zirvon.test'],
 
   async session() {
-    return { username: 'demo', role: 'admin', csrfToken: 'mock' }
+    return current ?? fail(401, 'LOGIN_REQUIRED', 'Daxil olun.')
   },
-  async login() {},
-  async logout() {},
+
+  async authState() {
+    return { csrfToken: 'mock', registrationOpen: true, user: current ? { username: current.username, role: current.role } : null }
+  },
+
+  /** Mock: tanınmayan ad + istənilən şifrə = admin kimi daxil ol (backend-siz demo üçün). */
+  async login(username, password) {
+    await wait(300)
+    const account = find(username)
+    if (account?.status === 'pending') {
+      if (account.password === password) fail(403, 'ACCOUNT_PENDING', 'Hesabınız hələ admin təsdiqini gözləyir. Təsdiqdən sonra daxil ola bilərsiniz.')
+      fail(401, 'BAD_LOGIN', 'İstifadəçi adı və ya şifrə səhvdir.')
+    }
+    current = { username: account?.username ?? (normalizeName(username) || 'demo'), role: account?.role ?? 'admin', csrfToken: 'mock' }
+  },
+
+  async register(username, password, note) {
+    await wait(400)
+    newAccount(username, password, 'viewer', 'pending', note)
+  },
+
+  async logout() {
+    current = null
+  },
+
+  async listUsers() {
+    requireAdmin()
+    await wait(150)
+    return [...accounts]
+      .sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending') || a.username.localeCompare(b.username))
+      .map(({ password: _password, ...rest }) => rest)
+  },
+
+  async createUser(username, password, role) {
+    requireAdmin()
+    newAccount(username, password, role, 'active')
+  },
+
+  async approveUser(username, role) {
+    requireAdmin()
+    const account = find(username) ?? fail(404, 'NOT_FOUND', 'Belə istifadəçi yoxdur.')
+    if (account.status !== 'pending') fail(400, 'INVALID_CHANGE', 'Bu hesab artıq təsdiqlənib.')
+    Object.assign(account, { status: 'active', role })
+  },
+
+  async setRole(username, role) {
+    requireAdmin()
+    const account = find(username) ?? fail(404, 'NOT_FOUND', 'Belə istifadəçi yoxdur.')
+    if (account.role === 'admin' && role !== 'admin' && admins() <= 1) fail(400, 'INVALID_CHANGE', 'Ən az bir admin qalmalıdır.')
+    if (account.username === current?.username && role !== 'admin') fail(400, 'INVALID_CHANGE', 'Öz admin rolunuzu götürə bilməzsiniz.')
+    account.role = role
+  },
+
+  async deleteUser(username) {
+    requireAdmin()
+    const account = find(username) ?? fail(404, 'NOT_FOUND', 'Belə istifadəçi yoxdur.')
+    if (account.username === current?.username) fail(400, 'INVALID_CHANGE', 'Öz hesabınızı silə bilməzsiniz.')
+    accounts.splice(accounts.indexOf(account), 1)
+  },
 
   async listScans() {
     await wait(150)

@@ -10,13 +10,13 @@ GET  /api/v1/scans/{id}/findings/{fid}/evidence-pack   one finding, sealed with 
 POST /api/v1/scans/{id}/ai-summary    AI action plan (analyst, admin)
 POST requests must send the header X-CSRF-Token.
 """
+import re
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.ai.assistant import AssistantError, summarize_scan
-import re
-
 from app.core import database
 from app.core.decision import decision_view, evidence_pack
 from app.core.scan_requests import ScanRequestError, start_scan

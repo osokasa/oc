@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import { LogOut } from 'lucide-react'
+import { LogOut, Users } from 'lucide-react'
 import { Panel, Pill } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../hooks/useAsync'
+import { ROLE_HINT, ROLE_LABEL, ROLES } from '../lib/auth'
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || '(eyni origin / Vite proxy)'
 
@@ -19,9 +20,13 @@ export default function Settings() {
       <div className="page-head"><div><h2>Ayarlar</h2><p>Hesab, data rejimi və görünüş.</p></div></div>
       <div className="grid grid-2" style={{ alignItems: 'start' }}>
         <Panel title="Hesab">
-          <div className="setting"><div><h4>{user?.username ?? '—'}</h4><p>Rol: {user?.role ?? '—'}</p></div>
+          <div className="setting"><div><h4>{user?.username ?? '—'}</h4><p>Rol: {user ? ROLE_LABEL[user.role] : '—'}</p></div>
             <button className="btn btn--sm btn--ghost" onClick={async () => { await signOut(); navigate('/login') }}><LogOut size={14} />Çıxış</button></div>
-          <div className="setting"><div><h4>Rollar</h4><p>admin: hər şey · analyst: scan + AI · viewer: yalnız baxış. İstifadəçiləri admin backend-dəki /users səhifəsindən idarə edir.</p></div></div>
+          <div className="setting"><div><h4>Rollar</h4><p>{ROLES.map((r) => `${ROLE_LABEL[r]}: ${ROLE_HINT[r]}`).join(' · ')}.</p></div></div>
+          {user?.role === 'admin' && (
+            <div className="setting"><div><h4>İstifadəçilər</h4><p>Qeydiyyat sorğularını təsdiqləyin, rolları dəyişin.</p></div>
+              <button className="btn btn--sm" onClick={() => navigate('/users')}><Users size={14} />Aç</button></div>
+          )}
         </Panel>
 
         <Panel title="Data">

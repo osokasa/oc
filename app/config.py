@@ -26,6 +26,10 @@ SESSION_SECRET = os.getenv("SESSION_SECRET", "").strip() or secrets.token_hex(32
 # "*" means any domain. Admins may scan any domain; demo domains are always allowed.
 SCOPE_ALLOWLIST = [item.strip().lower() for item in os.getenv("SCOPE_ALLOWLIST", "").split(",") if item.strip()]
 
+# Self-registration (POST /api/v1/auth/register). New accounts are always "pending":
+# they cannot log in until an admin approves them and picks their role. "0" turns it off.
+ALLOW_REGISTRATION = os.getenv("ALLOW_REGISTRATION", "1").strip() != "0"
+
 # Set by run.py when the site runs on HTTPS: then the login cookie is sent over HTTPS only.
 HTTPS_ONLY = os.getenv("OMICRON_HTTPS") == "1"
 

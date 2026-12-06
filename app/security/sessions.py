@@ -39,7 +39,7 @@ def current_user(request: Request):
     if not username:
         return None
     user = find_user(username)
-    if user is None:
+    if user is None or user["status"] != "active":
         request.session.clear()
         return None
     return {"username": user["username"], "role": user["role"]}

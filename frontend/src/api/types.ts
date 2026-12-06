@@ -12,6 +12,24 @@ export interface SessionInfo {
   csrfToken: string
 }
 
+export type AccountStatus = 'active' | 'pending'
+
+/** GET /api/v1/auth/state: login/qeydiyyat formaları üçün (hamıya açıq). */
+export interface AuthState {
+  csrfToken: string
+  registrationOpen: boolean
+  user: { username: string; role: Role } | null
+}
+
+/** GET /api/v1/users (yalnız admin). Şifrə hash-i heç vaxt gəlmir. */
+export interface UserAccount {
+  username: string
+  role: Role
+  status: AccountStatus
+  note: string
+  createdAt: string
+}
+
 export interface SourceRun {
   source: string
   kind: string
@@ -224,8 +242,16 @@ export interface ChatMessage {
 /** Frontend-in istifadə etdiyi bütün backend əməliyyatları. Real və mock eyni interfeysi verir. */
 export interface Api {
   session(): Promise<SessionInfo>
+  authState(): Promise<AuthState>
   login(username: string, password: string): Promise<void>
+  /** Hesab "pending" yaranır: admin təsdiqləyənə qədər daxil olmaq olmur. */
+  register(username: string, password: string, note: string): Promise<void>
   logout(): Promise<void>
+  listUsers(): Promise<UserAccount[]>
+  createUser(username: string, password: string, role: Role): Promise<void>
+  approveUser(username: string, role: Role): Promise<void>
+  setRole(username: string, role: Role): Promise<void>
+  deleteUser(username: string): Promise<void>
   listScans(): Promise<ScanJob[]>
   getScan(id: string): Promise<ScanJob>
   getResults(id: string): Promise<ScanResults>

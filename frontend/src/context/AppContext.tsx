@@ -34,6 +34,9 @@ interface AppState {
   setCollapsed: (v: boolean) => void
   lastScanId: string | null
   setLastScanId: (id: string | null) => void
+  /** Admin üçün: təsdiq gözləyən qeydiyyat sorğularının sayı (menyudakı nişan). */
+  pendingCount: number
+  refreshPending: () => Promise<void>
 }
 
 const Ctx = createContext<AppState | null>(null)
@@ -44,7 +47,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lastScanId, setLastScanIdState] = useState<string | null>(read('omicron.lastScan', '') || null)
   const [user, setUser] = useState<SessionInfo | null>(null)
   const [authChecked, setAuthChecked] = useState(false)
+  const [pendingCount, setPendingCount] = useState(0)
   const api = mock ? mockApi : realApi
+  const isAdmin = user?.role === 'admin'
+
+  const refreshPending = useCallback(async () => {
+    if (!isAdmin) return setPendingCount(0)
+    try {
+      setPendingCount((await api.listUsers()).filter((u) => u.status === 'pending').length)
+    } catch {
+      setPendingCount(0)
+    }
+  }, [api, isAdmin])
+
+  useEffect(() => {
+    void refreshPending()
+  }, [refreshPending])
 
   const refreshSession = useCallback(async () => {
     try {
@@ -88,8 +106,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         write('omicron.lastScan', id ?? '')
         setLastScanIdState(id)
       },
+      pendingCount,
+      refreshPending,
     }),
-    [api, mock, user, authChecked, refreshSession, collapsed, lastScanId],
+    [api, mock, user, authChecked, refreshSession, collapsed, lastScanId, pendingCount, refreshPending],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

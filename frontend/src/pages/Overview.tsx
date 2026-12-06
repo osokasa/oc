@@ -15,9 +15,9 @@ import {
 } from '../lib/format'
 
 const tooltipStyle = {
-  contentStyle: { background: '#121a29', border: '1px solid #2a3850', borderRadius: 10, fontSize: 12 },
-  itemStyle: { color: '#eef3fb' },
-  labelStyle: { color: '#9fb0c8' },
+  contentStyle: { background: '#161a24', border: '1px solid #3F3A42', borderRadius: 10, fontSize: 12 },
+  itemStyle: { color: '#eef0f3' },
+  labelStyle: { color: '#aab3bd' },
   cursor: { fill: 'rgba(255,255,255,0.04)' },
 }
 
@@ -39,7 +39,7 @@ export default function Overview() {
   const lookalikeData = [
     { name: 'Feed-lərdə', value: r.lookalikes.filter((l) => l.candidateStatus === 'REPORTED').length, color: SEVERITY_COLOR.CRITICAL },
     { name: 'Mövcud', value: r.lookalikes.filter((l) => l.candidateStatus === 'EXISTS').length, color: SEVERITY_COLOR.HIGH },
-    { name: 'Yoxlanmayıb', value: r.lookalikes.filter((l) => l.candidateStatus === 'UNVERIFIED').length, color: '#2a3850' },
+    { name: 'Yoxlanmayıb', value: r.lookalikes.filter((l) => l.candidateStatus === 'UNVERIFIED').length, color: '#3F3A42' },
   ]
   const certData = countBy(r.certificates, (c) => label(c.status))
 
@@ -161,7 +161,7 @@ export default function Overview() {
                 <ResponsiveContainer>
                   <BarChart data={contextData} layout="vertical" margin={{ left: 0, right: 12 }}>
                     <XAxis type="number" hide allowDecimals={false} />
-                    <YAxis type="category" dataKey="name" width={110} tick={{ fill: '#9fb0c8', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" width={110} tick={{ fill: '#aab3bd', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip {...tooltipStyle} />
                     <Bar dataKey="value" name="Servis" fill="var(--accent-2)" radius={[0, 6, 6, 0]} barSize={16} />
                   </BarChart>
@@ -187,13 +187,13 @@ export default function Overview() {
               <div style={{ height: 220 }}>
                 <ResponsiveContainer>
                   <LineChart data={history.data ?? []} margin={{ left: -20, right: 8, top: 8 }}>
-                    <CartesianGrid stroke="#1c2638" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: '#64748f', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#64748f', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <CartesianGrid stroke="#222733" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fill: '#76828E', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: '#76828E', fontSize: 11 }} axisLine={false} tickLine={false} />
                     <Tooltip {...tooltipStyle} />
                     <Line type="monotone" dataKey="exposure" name="Risk indeksi" stroke="var(--accent)" strokeWidth={2.5} dot={{ r: 4 }} />
                     <Line type="monotone" dataKey="findings" name="Tapıntılar" stroke="var(--accent-2)" strokeWidth={2} dot={{ r: 3 }} />
-                    <Line type="monotone" dataKey="assets" name="Assets" stroke="#64748f" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
+                    <Line type="monotone" dataKey="assets" name="Assets" stroke="#76828E" strokeWidth={1.5} dot={false} strokeDasharray="4 4" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

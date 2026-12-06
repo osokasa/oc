@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import config
+from app.api.auth_api import router as auth_api_router
 from app.api.routes import router as api_router
 from app.core import database
 from app.security.headers import add_security_headers
@@ -33,6 +34,7 @@ app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET, session_
                    max_age=8 * 3600, same_site="lax", https_only=config.HTTPS_ONLY)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "web" / "static"), name="static")
 app.include_router(api_router)
+app.include_router(auth_api_router)
 app.include_router(auth_router)
 app.include_router(scan_router)
 

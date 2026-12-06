@@ -30,9 +30,18 @@ def create_tables():
             username TEXT PRIMARY KEY,
             password_hash TEXT NOT NULL,
             role TEXT NOT NULL CHECK (role IN ('admin', 'analyst', 'viewer')),
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            note TEXT NOT NULL DEFAULT ''
         )
     """)
+    # Older databases were made before self-registration: add the two columns.
+    # Existing accounts become 'active', so nobody is locked out by the upgrade.
+    columns = {row["name"] for row in run_sql("PRAGMA table_info(users)")}
+    if "status" not in columns:
+        run_sql("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
+    if "note" not in columns:
+        run_sql("ALTER TABLE users ADD COLUMN note TEXT NOT NULL DEFAULT ''")
     run_sql("""
         CREATE TABLE IF NOT EXISTS scans (
             id TEXT PRIMARY KEY,

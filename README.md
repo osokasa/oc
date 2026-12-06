@@ -55,6 +55,7 @@ python run.py
 ```
 
 - `create_user.py` şifrə soruşur: ən az 10 simvol, böyük və kiçik hərf, rəqəm. Bu ad və şifrə ilə daxil olacaqsan. `rufat` əvəzinə öz adını yaza bilərsən.
+- İlk **admin**-i həmişə bu skript yaradır. Qalanlar saytdakı **Qeydiyyat** tabından sorğu göndərir, admin **İstifadəçilər** səhifəsində təsdiqləyib rol seçir.
 - VS Code "We noticed a new environment… select it?" soruşsa, **Yes** bas.
 - **`make_dev_cert.py`-ı işlətmə.** O zaman backend HTTPS ilə 8443-də açılır və frontend onu tapmır (bax: "Problemlər").
 - Bu terminalı bağlama, backend orada işləyir.
@@ -107,15 +108,19 @@ Demo üçün heç bir açar lazım deyil. Real domen scan etmək üçün kök qo
 
 | Nə görürsən | Səbəb və həll |
 |---|---|
-| Düzgün şifrə ilə login-də "Giriş alınmadı" | Çox vaxt 1-ci terminalda backend işləmir: `python run.py`. 2-ci terminalda `http proxy error` görünəcək |
+| Login səhifəsində "Backend-ə qoşulmaq olmadı" | 1-ci terminalda backend işləmir: `python run.py`. 2-ci terminalda `http proxy error` görünəcək |
 | `npm run dev` Node versiyası xətası verir | Node.js-i 20.19+ və ya 22.12+ versiyaya yenilə |
 | Backend HTTPS ilə açılıb (8443) | `frontend/.env.local` faylı yarat, içinə `BACKEND_URL=https://127.0.0.1:8443` yaz, `npm run dev`-i yenidən başlat. Və ya `certs/` qovluğunu sil |
 | "Too many wrong passwords" | 5 səhv cəhddən sonra 10 dəqiqəlik blok olur. Gözlə və ya backend-i yenidən başlat |
 | AI fəaliyyət planı `GROQ_API_KEY` deyir | `.env`-ə Groq açarını yaz, backend-i yenidən başlat |
 | AI chat "qoşulmayıb" yazır | Normaldır: chat bot-un endpoint-i (`POST /api/v1/ai/chat`) hələ yazılmayıb, bax: [frontend/README.md](frontend/README.md) |
 | Şifrəni unutmusan | `python scripts/create_user.py yeniad admin` ilə yeni istifadəçi yarat |
+| Qeydiyyatdan keçdim, amma daxil ola bilmirəm | Hesab admin təsdiqini gözləyir. Admin: sağ yuxarıdakı menyu → **İstifadəçilər** → **Təsdiqlə** |
+| Qeydiyyatı bağlamaq istəyirəm | `.env`-ə `ALLOW_REGISTRATION=0` yaz, backend-i yenidən başlat |
 
 Frontend-in quruluşu, mock data və AI chat-ın qoşulması: [frontend/README.md](frontend/README.md).
+
+**Repo-nun tarixçəsi, nə əlavə etdiyimiz və Rüfətin AI chat bot repo-su ilə necə birləşdirəcəyimiz: [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md).**
 
 ## What it does
 
@@ -135,7 +140,7 @@ Frontend-in quruluşu, mock data və AI chat-ın qoşulması: [frontend/README.m
 - **Data quality notes**: duplicates merged, internal-scan data ignored, broken timestamps caught
 - **Approved alias domains**: other official domains of the company count as ours, never as lookalikes
 - **AI action plan** (optional, Groq): "what to fix first" in English or Azerbaijani
-- **Login with roles** (admin / analyst / viewer), HTTPS, CSV / JSON export
+- **Login with roles** (admin / analyst / viewer), **self-registration with admin approval**, HTTPS, CSV / JSON export
 
 ## Quick start
 
@@ -188,7 +193,7 @@ https://github.com/projectdiscovery/subfinder/releases, then put it on the PATH 
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                 # 202 tests, no real API is called
+python -m pytest                 # 215 tests, no real API is called
 pip-audit -r requirements.txt    # known vulnerabilities in our dependencies
 bandit -r app scripts run.py     # static security check of our code
 ```
@@ -219,6 +224,7 @@ run.py           starts the server
 
 ## Docs
 
+- [Team guide (AZ): what we added, how to merge with the AI chat bot repo](docs/TEAM_GUIDE.md)
 - [Architecture](docs/ARCHITECTURE.md) and [API](docs/API.md)
 - [Data sources](docs/DATA_SOURCES.md), [Risk rules](docs/RISK_RULES.md), [Decision model](docs/DECISION_MODEL.md), [Change rules](docs/CHANGE_RULES.md), [Lookalike rules](docs/LOOKALIKE_RULES.md)
 - [Security checklist](docs/SECURITY_CHECKLIST.md), [Threat model](docs/THREAT_MODEL.md), [QA report](docs/QA_TEST_REPORT.md)

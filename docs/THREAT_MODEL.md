@@ -34,13 +34,15 @@ User browser --HTTPS--> Omicron (FastAPI) --HTTPS--> public APIs (crt.sh, Netlas
 | Information disclosure | data sent to the AI provider | only finding titles, scores and reasons; only on button press | accepted risk, documented |
 | **D**enial of service | many scans exhaust API quotas | 10 scans per 10 minutes per user, one running scan per domain, per-scan lookup limits, timeouts | done |
 | **E**levation of privilege | a viewer starts scans or creates users | `require_role` on the server for every write action | done |
+| **E**levation of privilege | a stranger registers and gets access | registered accounts are pending viewers; an admin approves and picks the role; registration can be turned off (`ALLOW_REGISTRATION=0`) | done |
+| **I**nformation disclosure | the register form tells whether a name exists | names are not secret here, but every attempt counts toward 5 per hour per address; the login form says "pending" only after the right password | accepted |
 | Abuse of the tool | scanning a company without permission | passive only (no packets to targets), analysts limited to `SCOPE_ALLOWLIST`, private IPs never looked up | done |
 | Untrusted provider data | a provider returns broken or hostile data | parsers keep only expected fields; future times are dropped; HTML escaped on display; redirects blocked | done |
 | Command injection | domain passed to subfinder | validated domain, argument list, no shell | done |
 
 ## Not done yet (honest list)
 
-- No multi-factor login; no password reset by e-mail (an admin creates accounts).
+- No multi-factor login; no password reset by e-mail (an admin creates or approves accounts).
 - SQLite file is not encrypted at rest: keep the server disk protected.
 - Rate limits are kept in memory: they reset when the server restarts.
 - On a laptop the HTTPS certificate is self-signed; a real deployment needs a CA certificate.

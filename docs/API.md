@@ -17,6 +17,28 @@ token from `GET /session`. Every error has the same shape: `{"code": "...", "mes
 | GET | `/scans/{id}/findings/{findingId}/evidence-pack` | logged in | one finding as a JSON file with a SHA-256 seal (takedown request, ticket) |
 | POST | `/scans/{id}/ai-summary` | analyst, admin | body `{"language": "en"}` or `"az"`: AI action plan (Groq) |
 
+## Login, registration, users
+
+The React frontend logs in with JSON instead of the `/login` HTML form. Both use the same code
+(`app/security/login_flow.py`): same lockout, same pending check.
+
+| Method | Path | Who | What it does |
+|---|---|---|---|
+| GET | `/auth/state` | everyone | `{"csrfToken", "registrationOpen", "user"}`: `user` is `null` before login |
+| POST | `/auth/login` | everyone | `{"username", "password"}` → `{"username", "role", "csrfToken"}`. Login starts a fresh session, so use the new `csrfToken` from now on |
+| POST | `/auth/register` | everyone | `{"username", "password", "note"}` → 201 `{"status": "pending"}`. The account is a **pending viewer**: it cannot log in until an admin approves it |
+| POST | `/auth/logout` | logged in | ends the session |
+| GET | `/users` | admin | all accounts `{username, role, status, note, createdAt}`, pending requests first |
+| POST | `/users` | admin | `{"username", "password", "role"}`: an active account, no approval needed |
+| POST | `/users/{name}/approve` | admin | `{"role": "viewer" \| "analyst" \| "admin"}`: pending → active |
+| PATCH | `/users/{name}` | admin | `{"role": ...}` |
+| DELETE | `/users/{name}` | admin | delete an account, or reject a pending request |
+
+Rules: password at least 10 characters with upper case, lower case and a digit; user name 3–32
+characters `a-z 0-9 . _ -`; note at most 200 characters. An admin cannot delete or demote their own
+account, and the last admin cannot be demoted. `ALLOW_REGISTRATION=0` in `.env` turns registration off.
+The first admin is still made with `python scripts/create_user.py <name> admin`.
+
 ## Errors
 
 | HTTP | code | When |
