@@ -10,6 +10,7 @@ import { ROLE_LABEL } from '../lib/auth'
 import { label } from '../lib/format'
 import { Avatar } from './AuthFields'
 import ChatWidget from './ChatWidget'
+import ScanHistory from './ScanHistory'
 
 const NAV = [
   { key: '', name: 'Overview', icon: LayoutDashboard },
@@ -77,6 +78,8 @@ export default function Layout() {
             )
           })}
         </nav>
+
+        <ScanHistory />
 
         <div className="sidebar__bottom">
           <button className="collapse-btn collapse-btn--desktop" onClick={() => setCollapsed(!collapsed)} aria-label="Menyunu yığ">

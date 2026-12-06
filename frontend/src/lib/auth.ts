@@ -34,6 +34,12 @@ const BY_CODE: Record<string, string> = {
   REGISTRATION_CLOSED: 'Qeydiyyat bağlıdır. Hesab üçün admin-ə yazın.',
   FORBIDDEN: 'Bu əməliyyat üçün icazəniz yoxdur (və ya sessiya köhnəlib, səhifəni yeniləyin).',
   INVALID_REQUEST: 'Sahələrdən biri boşdur və ya çox uzundur.',
+  BAD_PASSWORD: 'Şifrə səhvdir.',
+  ADMIN_LOCKED: 'Admin panelin vaxtı bitdi. Şifrənizi yenidən yazın.',
+  REASON_REQUIRED: 'Jurnala niyə baxdığınızı seçin.',
+  TERMS_REQUIRED: 'Şərtləri qəbul edin. Səhifə köhnədirsə, yeniləyin.',
+  TERMS_OUTDATED: 'Şərtlər yenilənib. Səhifəni yeniləyib yenidən oxuyun.',
+  SCAN_RUNNING: 'Scan hələ işləyir, bitəndən sonra silin.',
 }
 const BY_TEXT: [RegExp, string][] = [
   [/^Username/i, 'İstifadəçi adı: 3–32 simvol; kiçik hərf, rəqəm, nöqtə, tire və ya alt xətt.'],

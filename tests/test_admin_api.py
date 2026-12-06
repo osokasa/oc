@@ -1,7 +1,7 @@
 """Admin panel: scan list with summaries, deleting scans."""
 from app.core import database
 from app.core.scan_runner import new_scan_job
-from conftest import log_in, start_demo_scan
+from conftest import log_in, log_in_admin, start_demo_scan
 
 
 def delete(client, scan_id, csrf):
@@ -9,7 +9,7 @@ def delete(client, scan_id, csrf):
 
 
 def test_list_gives_summaries_and_totals(client):
-    csrf = log_in(client, "rufat", "admin")
+    csrf = log_in_admin(client)
     first = start_demo_scan(client, csrf, "northstar.example")
     start_demo_scan(client, csrf, "lumorabank.test")
     database.save_job(new_scan_job("zirvon.test", [], "rufat"))  # still running
@@ -27,7 +27,7 @@ def test_list_gives_summaries_and_totals(client):
 
 
 def test_delete_one_scan(client):
-    csrf = log_in(client, "rufat", "admin")
+    csrf = log_in_admin(client)
     scan_id = start_demo_scan(client, csrf)
     assert client.delete(f"/api/v1/admin/scans/{scan_id}").status_code == 403  # no CSRF header
     assert delete(client, scan_id, csrf).json() == {"status": "deleted"}
@@ -36,7 +36,7 @@ def test_delete_one_scan(client):
 
 
 def test_running_scan_is_never_deleted(client):
-    csrf = log_in(client, "rufat", "admin")
+    csrf = log_in_admin(client)
     job = new_scan_job("zirvon.test", [], "rufat")
     database.save_job(job)
     response = delete(client, job["id"], csrf)
@@ -45,7 +45,7 @@ def test_running_scan_is_never_deleted(client):
 
 
 def test_bulk_delete_reports_each_id(client):
-    csrf = log_in(client, "rufat", "admin")
+    csrf = log_in_admin(client)
     done = start_demo_scan(client, csrf)
     job = new_scan_job("zirvon.test", [], "rufat")
     database.save_job(job)

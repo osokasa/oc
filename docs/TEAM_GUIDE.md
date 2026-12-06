@@ -13,7 +13,9 @@ Bu sənəd Rüfət və komandanın qalanı üçündür. Üç suala cavab verir:
   - **React frontend** (`frontend/`, tamamilə yeni),
   - **qərar qatı** (qərar növbəsi, risk indeksi, T·E·C·K, Gözətçi hücum yolları, sübut paketi),
   - **qeydiyyat + admin təsdiqi** (JSON login API, istifadəçilərin idarəsi),
-  - **admin panel** (istifadəçilər və bütün scan-lar: kim, nə vaxt, nə tapılıb, silmək),
+  - **admin panel** (şifrə ilə təkrar təsdiq; istifadəçilər, səlahiyyətlər, bütün scan-lar, fəaliyyət jurnalı),
+  - **istifadə şərtləri** (qeydiyyatda jurnal bildirişinə razılıq) və **fəaliyyət jurnalı**,
+  - **Mənim scan-larım**: hər istifadəçinin öz scan-ları soldakı menyuda yığılır,
   - **rəng palitrası** və loqo əlavə etdik.
 - Rüfətin backend-ində heç nə silinməyib. Köhnə HTML səhifələr (`/login`, `/users`, `/scans/...`) olduğu kimi işləyir.
 - Chat bot üçün frontend **artıq hazırdır**: sağ aşağıdakı **AI** düyməsi `POST /api/v1/ai/chat` gözləyir. Rüfət bu endpoint-i əlavə edən kimi chat işləyir, frontend-də dəyişiklik lazım deyil (bölmə 5).
@@ -26,7 +28,8 @@ Bu sənəd Rüfət və komandanın qalanı üçündür. Üç suala cavab verir:
 | `0be3e88` | `feature/qerar-modeli` | Qərar qatı: `app/core/decision.py`, sübut paketi endpoint-i, 11 test |
 | `31368c6` | `feature/qerar-modeli` | Omicron loqosu, favicon |
 | `7e2e14a` | `feature/qerar-modeli` | Login/qeydiyyat API, admin təsdiqi, İstifadəçilər səhifəsi, yeni palitra, bu sənəd |
-| (bu commit) | `feature/qerar-modeli` | Admin panel: Scan-lar bölməsi (siyahı, statistika, silmə) |
+| `406ef15` | `feature/qerar-modeli` | Admin panel: Scan-lar bölməsi (siyahı, statistika, silmə) |
+| (bu commit) | `feature/qerar-modeli` | Fəaliyyət jurnalı, istifadə şərtləri, admin panel kilidi, Səlahiyyətlər, Mənim scan-larım |
 
 **Vacib:** `osokasa/oc`-un tarixçəsi Rüfətin repo-sunun tarixçəsi ilə **əlaqəli deyil** (ZIP-dən başladı). Ona görə `git merge` birbaşa işləmir, bölmə 6-dakı yolu izləyin.
 
@@ -43,9 +46,14 @@ React 19 + TypeScript + Vite. Yalnız backend-in JSON API-si ilə danışır (`/
 | Overview | Risk indeksi, "səs-küydən qərara" hunisi, Gözətçi hücum yolları, severity qrafikləri, AI fəaliyyət planı, CSV/JSON export |
 | Assets, Services, Certificates, Lookalikes, Changes | Axtarış, filtr, sıralama olan cədvəllər |
 | Findings | Qərar növbəsi / səs-küy / hamısı. Tapıntı açılanda: T·E·C·K, qaydalar, sübutlar, sübut paketi (JSON) |
+| Giriş → Admin panel | Admin rolu kifayət deyil: şifrə yenidən yazılır, panel 15 dəqiqə açıq qalır, "İndi kilidlə" ilə bağlanır |
 | Admin panel → İstifadəçilər | Qeydiyyat sorğularını təsdiqlə və rol seç, rədd et, rol dəyiş, hesab yarat və sil |
+| Admin panel → Səlahiyyətlər | Hər rol nə edə bilər (serverdəki yoxlamaların xəritəsi), hər roldan neçə hesab, admin panelə giriş qaydaları |
 | Admin panel → Scan-lar | Bütün scan-lar: kim, nə vaxt, nə qədər çəkib, neçə tapıntı və qərar, maks risk. Status, istifadəçi və domenə görə filtr, tək və toplu silmə |
-| Ayarlar | Hesab, mock data, backend-in vəziyyəti, menyu görünüşü |
+| Admin panel → Fəaliyyət jurnalı | Əvvəl səbəb seçilir (hadisə, sui-istifadə, müraciət, qanuni tələb, planlı yoxlama), sonra kim, nə vaxt, hansı IP-dən, nə etdi. Baxışın özü də yazılır |
+| Sol menyu → Mənim scan-larım | İstifadəçinin öz scan-ları günlərə görə (Bu gün, Dünən, Son 7 gün ...), işləyən scan-ın statusu özü yenilənir |
+| Şərtlər (`#/terms`) | Qeydiyyatda məcburi checkbox; admin yaradan hesab ilk girişdə qəbul edir |
+| Ayarlar | Hesab, mock data, backend-in vəziyyəti, menyu görünüşü, **Mənim fəaliyyətim** (jurnalda öz qeydləriniz) |
 
 Əlavə: sağ yuxarıda **mock data** (backend-siz demo, data backend-in öz demo scan-larındandır) və **PASSIVE MODE**, hesab menyusu (ad, rol, çıxış), sağ aşağıda **AI chat** düyməsi. Mobil görünüş tam işləyir.
 
@@ -74,7 +82,21 @@ Endpoint-lər: [API.md → Login, registration, users](API.md#login-registration
 
 **Admin panel → Scan-lar** üçün yeni `app/api/admin_api.py`: `GET /api/v1/admin/scans` (hər scan + qısa xülasə + statistika), `DELETE /api/v1/admin/scans/{id}` və toplu `POST /api/v1/admin/scans/delete`. İşləyən scan silinmir (arxa fondakı iş onu geri yazardı). Silinən hər scan server loguna admin adı ilə yazılır. Köhnə users cədvəli olan baza avtomatik yenilənir (`status`, `note` sütunları əlavə olunur, köhnə hesablar `active` qalır).
 
-### 3.4 Rənglər
+### 3.4 Fəaliyyət jurnalı, şərtlər, admin kilidi
+
+Yeni `app/security/audit.py` və `audit_log` cədvəli. Nə yazılır: giriş/çıxış, uğursuz giriş (yalnız IP, yazılan ad yox), qeydiyyat, şərtlərin qəbulu, scan başlatma və **rədd edilən** scan cəhdləri, export, sübut paketi, AI planı, bütün admin əməliyyatları, admin panelin açılışı, rolu çatmayan hər sorğu (`ACCESS_DENIED`) və jurnala hər baxış. Şifrə, açar və scan nəticəsi yazılmır. 90 gündən köhnə qeydlər silinir (`AUDIT_RETENTION_DAYS`).
+
+**Niyə belə qurulub (şərtlərdə istifadəçiyə də deyilir):**
+- Jurnal hesabın təhlükəsizliyi, sui-istifadəni (icazəsiz domen scan-ı) aşkar etmək və hesabatlılıq üçündür; performans qiymətləndirməsi və iş vaxtına nəzarət üçün deyil.
+- Ona yalnız admin baxır, yalnız zəruri halda və **səbəb seçərək**. Səbəb və baxış da jurnala yazılır, yəni nəzarət edənə də nəzarət var.
+- Hər istifadəçi öz qeydlərini Ayarlar-da görür.
+- Qeydiyyatda bu bildirişə razılıq məcburidir: server `acceptTerms` + düzgün `termsVersion` olmadan hesab yaratmır. Qəbul edilən versiya və vaxt `users` cədvəlində saxlanır. Şərtlər dəyişəndə (`TERMS_VERSION`) hamıdan növbəti girişdə yenidən soruşulur.
+
+**Admin panel kilidi:** admin rolu kifayət deyil, `POST /api/v1/admin/unlock` ilə şifrə yenidən yazılır və panel 15 dəqiqə açıq qalır (`ADMIN_UNLOCK_MINUTES`). Admin API-ləri (`/api/v1/users*`, `/api/v1/admin/*`) bunsuz 403 `ADMIN_LOCKED` qaytarır. Admin-in kompüteri açıq qalsa belə başqası panelə girə bilmir.
+
+**Mənim scan-larım:** `GET /api/v1/scans?mine=true`. Scan nəticələri komanda üçün ortaq qalır (Rüfətin dizaynı), sadəcə hər kəs öz scan tarixçəsini ayrıca görür.
+
+### 3.5 Rənglər
 
 Komandanın palitrası (`frontend/src/index.css`, `:root`):
 
@@ -88,7 +110,7 @@ Komandanın palitrası (`frontend/src/index.css`, `:root`):
 
 Severity rəngləri ayrıdır (`frontend/src/lib/format.ts`): CRITICAL qırmızı, HIGH sarı-narıncı (düymə narıncısından fərqli), MEDIUM sarı, LOW slate. Loqo (`frontend/public/logo-*.png`) mavi-yaşıl qalıb.
 
-### 3.5 Rüfətin backend-ində dəyişən fayllar
+### 3.6 Rüfətin backend-ində dəyişən fayllar
 
 Birləşdirmə zamanı yalnız bu fayllarda konflikt ola bilər:
 
@@ -96,23 +118,26 @@ Birləşdirmə zamanı yalnız bu fayllarda konflikt ola bilər:
 |---|---|---|
 | `app/core/decision.py` | yeni | qərar qatı |
 | `app/api/auth_api.py` | yeni | `/auth/state`, `/auth/login`, `/auth/register`, `/auth/logout`, `/users` API |
-| `app/api/admin_api.py` | yeni | admin panel: scan siyahısı və silmə |
+| `app/api/admin_api.py` | yeni | admin panel: kilid, scan siyahısı və silmə, fəaliyyət jurnalı |
+| `app/security/audit.py` | yeni | fəaliyyət jurnalı: yazmaq, oxumaq, köhnələri silmək |
 | `app/security/login_flow.py` | yeni | login qaydası (blok + pending), HTML forma və JSON API eyni kodu işlədir |
-| `app/api/routes.py` | dəyişib | `results`-ə `decision`, sübut paketi endpoint-i |
+| `app/api/routes.py` | dəyişib | `results`-ə `decision`, sübut paketi endpoint-i, `/session`-da şərtlər və admin kilidi, `/scans?mine=`, jurnal qeydləri |
+| `app/core/scan_requests.py` | dəyişib | `start_scan(..., request)`: başlayan və rədd edilən scan jurnala yazılır |
+| `app/web/scan_pages.py` | dəyişib | export və AI planı jurnala yazılır, `start_scan`-a `request` ötürülür |
 | `app/security/users.py` | dəyişib | `status`, `note`, qeydiyyat, təsdiq, rol dəyişmə, silmə |
-| `app/security/sessions.py` | 1 sətir | yalnız `active` hesabın sessiyası keçərlidir |
+| `app/security/sessions.py` | dəyişib | yalnız `active` hesab; `termsAccepted`; rədd edilən rol yoxlaması jurnala; admin kilidi (`require_unlocked_admin`) |
 | `app/security/rate_limit.py` | 1 sətir | `registrations` limiti |
-| `app/core/database.py` | dəyişib | users cədvəlinə `status`, `note` + köhnə baza üçün miqrasiya; `all_scans`, `delete_scan` |
-| `app/config.py` | 1 sətir | `ALLOW_REGISTRATION` |
+| `app/core/database.py` | dəyişib | users: `status`, `note`, `terms_version`, `terms_accepted_at` + miqrasiya; `audit_log` cədvəli; `recent_jobs(started_by=)`; `all_scans`, `delete_scan` |
+| `app/config.py` | dəyişib | `ALLOW_REGISTRATION`, `TERMS_VERSION`, `AUDIT_RETENTION_DAYS`, `ADMIN_UNLOCK_MINUTES` |
 | `app/main.py` | 4 sətir | `auth_api_router` və `admin_api_router` qoşulur |
-| `app/web/auth_pages.py` | dəyişib | HTML login də `login_flow`-u işlədir |
+| `app/web/auth_pages.py` | dəyişib | HTML login də `login_flow`-u işlədir; çıxış və hesab yaratma jurnala yazılır |
 | `app/web/templates/users.html` | dəyişib | Status sütunu |
 | `.env.example` | dəyişib | `ALLOW_REGISTRATION=1` |
 | `tests/conftest.py` | 1 sətir | `registrations` limitini sıfırlayır |
-| `tests/test_decision.py`, `tests/test_auth_api.py`, `tests/test_admin_api.py` | yeni | 29 test |
+| `tests/test_decision.py`, `tests/test_auth_api.py`, `tests/test_admin_api.py`, `tests/test_audit_terms.py` | yeni | 39 test |
 | `docs/*`, `README.md` | dəyişib | API, qərar modeli, təhlükəsizlik, bu sənəd |
 
-Hər şey: 220 test keçir (`python -m pytest`), `npm run build` və `npm run lint` təmizdir.
+Hər şey: 230 test keçir (`python -m pytest`), `npm run build` və `npm run lint` təmizdir.
 
 ## 4. Arxitektura
 
@@ -277,7 +302,7 @@ ZIP 5 dekabr 2026, təxminən 21:32 UTC-də yüklənib:
 git log --until="2026-12-05 21:33 +0000" -1 --format="%H %ad %s" main
 ```
 
-Yoxla: bu commit ilə `oc-isi` arasında backend-də yalnız bölmə 3.5-dəki fayllar fərqli olmalıdır:
+Yoxla: bu commit ilə `oc-isi` arasında backend-də yalnız bölmə 3.6-dakı fayllar fərqli olmalıdır:
 
 ```bash
 git diff --stat <SNAPSHOT_SHA> oc-isi -- app tests scripts demo_data requirements.txt
@@ -308,6 +333,7 @@ Ehtimal olunan konfliktlər və həlli:
 | `app/main.py` | bütün `include_router` sətirlərini saxla (`auth_api_router`, `admin_api_router` + chat router) |
 | `app/api/routes.py` | bizim `decision` + `evidence-pack`, Rüfətin chat və ya digər dəyişiklikləri: hamısını saxla |
 | `app/config.py`, `.env.example` | hər iki tərəfin yeni dəyişənlərini saxla |
+| `app/core/scan_requests.py`, `app/web/scan_pages.py` | bizim jurnal sətirlərini (`audit.record`) və `request` parametrini saxla |
 | `app/security/users.py`, `database.py` | Rüfət də dəyişibsə, bizim `status` / `note` sütunlarını və miqrasiyanı itirməyin |
 | `README.md`, `docs/API.md` | hər iki tərəfin bölmələrini saxla |
 | `requirements.txt` | hər iki siyahını birləşdir, versiyası yüksək olanı saxla |
@@ -321,7 +347,7 @@ cd frontend && npm install && npm run lint && npm run build && cd ..
 git push -u origin omicron-frontend
 ```
 
-Sonra GitHub-da `omicron-frontend` → `main` Pull Request. Əl ilə yoxlama: qeydiyyat → admin təsdiqi → giriş, demo scan, Admin panel → Scan-lar, Findings-də sübut paketi, AI chat.
+Sonra GitHub-da `omicron-frontend` → `main` Pull Request. Əl ilə yoxlama: qeydiyyat (şərtlər) → admin təsdiqi → giriş, demo scan (soldakı tarixçə), Admin panel (şifrə) → Scan-lar və Fəaliyyət jurnalı, Findings-də sübut paketi, AI chat.
 
 PR merge olandan sonra `osokasa/oc`-da işləməyi dayandırırıq (arxivləmək olar), hamı Rüfətin repo-sunda işləyir.
 
@@ -338,6 +364,7 @@ PR merge olandan sonra `osokasa/oc`-da işləməyi dayandırırıq (arxivləmək
 - **Scan modulları**: frontend `modules` göndərir, backend hələ nəzərə almır və bütün addımları işlədir (bax: [frontend/README.md](../frontend/README.md#for-kənan-scan-modules)).
 - **HTTPS**: `make_dev_cert.py` işlədilibsə backend 8443-də açılır, `frontend/.env.local`-da `BACKEND_URL=https://127.0.0.1:8443` lazımdır.
 - **Qeydiyyat**: e-poçt təsdiqi və şifrə bərpası yoxdur; şifrəni unudan üçün admin yeni hesab yaradır.
-- **Fəaliyyət jurnalı**: admin əməliyyatları (təsdiq, silmə) yalnız server loguna yazılır, panel-də ayrıca jurnal səhifəsi hələ yoxdur.
+- **Köhnə HTML `/users` səhifəsi** (Rüfətin): admin rolu istəyir, amma panel şifrəsini yox. React admin paneli şifrə istəyir. Ehtiyac yoxdursa, HTML səhifəni söndürmək olar.
+- **Saxlama müddəti**: şərtlərdə 90 gün yazılıb. `AUDIT_RETENTION_DAYS` dəyişsə, `frontend/src/lib/terms.ts` mətnini və hər iki `TERMS_VERSION`-ı da dəyişin.
 - **Production**: frontend hələ ayrıca Vite server-də işləyir. Tək server üçün `frontend/dist`-i FastAPI-dən vermək olar (hələ edilməyib).
 - **Loqo** mavi-yaşıldır, palitra narıncı-navy. Loqonun rənglərini dəyişmək istəsəniz `frontend/public/logo-*.png` faylları dəyişdirilməlidir.

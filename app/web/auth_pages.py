@@ -6,7 +6,7 @@ import logging
 
 from fastapi import APIRouter, Depends, Form, Request
 
-from app.security import users
+from app.security import audit, users
 from app.security.login_flow import attempt_login
 from app.security.sessions import check_csrf, current_user, log_out, require_role
 from app.web.render import go, page
@@ -42,6 +42,7 @@ def login(request: Request, username: str = Form(max_length=64), password: str =
 def logout(request: Request, csrf: str = Form(max_length=64)):
     """End the session."""
     check_csrf(request, csrf)
+    audit.record(request, "LOGOUT")
     log_out(request)
     return go("/login")
 
@@ -63,5 +64,6 @@ def add_user(request: Request, username: str = Form(max_length=64), password: st
         context = {"users": users.list_users(), "roles": users.ROLES, "error": str(problem), "done": None}
         return page(request, "users.html", context, 400)
     logger.info("Admin %s created user %s with role %s", user["username"], username.strip().lower(), role)
+    audit.record(request, "USER_CREATED", target=username.strip().lower(), detail=f"role {role}")
     context = {"users": users.list_users(), "roles": users.ROLES, "error": None, "done": f"User {username} created."}
     return page(request, "users.html", context)

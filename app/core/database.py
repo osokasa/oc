@@ -32,16 +32,19 @@ def create_tables():
             role TEXT NOT NULL CHECK (role IN ('admin', 'analyst', 'viewer')),
             created_at TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
-            note TEXT NOT NULL DEFAULT ''
+            note TEXT NOT NULL DEFAULT '',
+            terms_version TEXT NOT NULL DEFAULT '',
+            terms_accepted_at TEXT NOT NULL DEFAULT ''
         )
     """)
     # Older databases were made before self-registration: add the two columns.
     # Existing accounts become 'active', so nobody is locked out by the upgrade.
+    # Accounts made before the terms of use existed have no accepted version: they are asked at login.
     columns = {row["name"] for row in run_sql("PRAGMA table_info(users)")}
-    if "status" not in columns:
-        run_sql("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'")
-    if "note" not in columns:
-        run_sql("ALTER TABLE users ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+    for name in ("status", "note", "terms_version", "terms_accepted_at"):
+        if name not in columns:
+            default = "'active'" if name == "status" else "''"
+            run_sql(f"ALTER TABLE users ADD COLUMN {name} TEXT NOT NULL DEFAULT {default}")  # the names come from the fixed list above
     run_sql("""
         CREATE TABLE IF NOT EXISTS scans (
             id TEXT PRIMARY KEY,
@@ -55,6 +58,21 @@ def create_tables():
             ai_json TEXT
         )
     """)
+    # Activity log: who did what, when, from where (app/security/audit.py). Never passwords.
+    run_sql("""
+        CREATE TABLE IF NOT EXISTS audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            at TEXT NOT NULL,
+            username TEXT NOT NULL DEFAULT '',
+            action TEXT NOT NULL,
+            target TEXT NOT NULL DEFAULT '',
+            detail TEXT NOT NULL DEFAULT '',
+            ip TEXT NOT NULL DEFAULT '',
+            outcome TEXT NOT NULL DEFAULT 'ok'
+        )
+    """)
+    run_sql("CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log (at)")
+    run_sql("CREATE INDEX IF NOT EXISTS scans_started_by ON scans (started_by, created_at)")
 
 
 def save_job(job):
@@ -100,9 +118,13 @@ def get_ai_summary(scan_id):
     return json.loads(rows[0]["ai_json"]) if rows else None
 
 
-def recent_jobs(limit=20):
-    """The newest scans first."""
-    rows = run_sql("SELECT job_json FROM scans ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,))
+def recent_jobs(limit=20, started_by=None):
+    """The newest scans first; only one user's scans if started_by is given (their history)."""
+    if started_by:
+        rows = run_sql("SELECT job_json FROM scans WHERE started_by = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                       (started_by, limit))
+    else:
+        rows = run_sql("SELECT job_json FROM scans ORDER BY created_at DESC, rowid DESC LIMIT ?", (limit,))
     return [json.loads(row["job_json"]) for row in rows]
 
 

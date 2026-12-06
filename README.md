@@ -141,7 +141,9 @@ Frontend-in quruluşu, mock data və AI chat-ın qoşulması: [frontend/README.m
 - **Approved alias domains**: other official domains of the company count as ours, never as lookalikes
 - **AI action plan** (optional, Groq): "what to fix first" in English or Azerbaijani
 - **Login with roles** (admin / analyst / viewer), **self-registration with admin approval**, HTTPS, CSV / JSON export
-- **Admin panel**: approve accounts, change roles, see every scan (who, when, what was found) and delete old ones
+- **Admin panel** (admin role + password again, 15 minutes): approve accounts, roles and permissions, every scan (who, when, what was found, delete), **activity log** (read only with a stated reason, itself logged)
+- **Terms of use** at registration: users accept that their activity is logged and why; everyone sees their own log in Settings
+- **My scans**: each user's own scans collect in the left menu, grouped by day
 
 ## Quick start
 
@@ -194,7 +196,7 @@ https://github.com/projectdiscovery/subfinder/releases, then put it on the PATH 
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                 # 220 tests, no real API is called
+python -m pytest                 # 230 tests, no real API is called
 pip-audit -r requirements.txt    # known vulnerabilities in our dependencies
 bandit -r app scripts run.py     # static security check of our code
 ```

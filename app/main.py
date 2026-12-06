@@ -17,7 +17,8 @@ from app.api.auth_api import router as auth_api_router
 from app.api.routes import router as api_router
 from app.core import database
 from app.security.headers import add_security_headers
-from app.security.sessions import LoginRequired, PermissionDenied
+from app.security import audit
+from app.security.sessions import AdminLocked, LoginRequired, PermissionDenied
 from app.web.auth_pages import router as auth_router
 from app.web.render import page
 from app.web.scan_pages import router as scan_router
@@ -26,6 +27,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 database.create_tables()
 database.fail_unfinished_scans()
+audit.prune()  # activity log entries older than AUDIT_RETENTION_DAYS
 
 # The automatic /docs pages are turned off: the API is described in docs/API.md,
 # and every endpoint except /api/v1/health needs a login anyway.
@@ -61,6 +63,12 @@ def permission_denied(request: Request, exc: PermissionDenied):
         return JSONResponse(status_code=403, content={"code": "FORBIDDEN", "message": "Your role may not do this, or the CSRF token is missing."})
     return page(request, "message.html", {"title": "Not allowed",
                                           "text": "Your role may not do this, or the form expired. Go back, reload and try again."}, 403)
+
+
+@app.exception_handler(AdminLocked)
+def admin_locked(request: Request, exc: AdminLocked):
+    """Admin panel without a recent password re-entry: 403 ADMIN_LOCKED."""
+    return JSONResponse(status_code=403, content={"code": "ADMIN_LOCKED", "message": "Type your password again to open the admin panel."})
 
 
 @app.exception_handler(RequestValidationError)

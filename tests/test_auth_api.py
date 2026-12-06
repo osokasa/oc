@@ -4,7 +4,7 @@ import sqlite3
 from app import config
 from app.core import database
 from app.security.users import create_user, find_user
-from conftest import PASSWORD, log_in
+from conftest import PASSWORD, log_in, log_in_admin
 
 NEW_PASSWORD = "New-Password-123"
 
@@ -18,9 +18,11 @@ def post(client, path, body=None, csrf=None, method="post"):
     return client.request(method.upper(), path, json=body, headers=headers)
 
 
-def register(client, username="nigar", password=NEW_PASSWORD, note="SOC team"):
-    return post(client, "/api/v1/auth/register", {"username": username, "password": password, "note": note},
-                state(client)["csrfToken"])
+def register(client, username="nigar", password=NEW_PASSWORD, note="SOC team", accept=True):
+    data = state(client)
+    body = {"username": username, "password": password, "note": note, "acceptTerms": accept,
+            "termsVersion": data["termsVersion"]}
+    return post(client, "/api/v1/auth/register", body, data["csrfToken"])
 
 
 def json_login(client, username, password):
@@ -87,7 +89,7 @@ def test_registration_is_rate_limited_per_address(client):
 
 def test_admin_approves_with_a_role_then_the_user_can_log_in(client):
     register(client)
-    csrf = log_in(client, "rufat", "admin")
+    csrf = log_in_admin(client)
     pending = [item for item in client.get("/api/v1/users").json() if item["status"] == "pending"]
     assert [(item["username"], item["note"]) for item in pending] == [("nigar", "SOC team")]
     response = post(client, "/api/v1/users/nigar/approve", {"role": "analyst"}, csrf)
@@ -99,7 +101,7 @@ def test_admin_approves_with_a_role_then_the_user_can_log_in(client):
 
 def test_admin_rejects_changes_roles_and_creates_users(client):
     register(client, username="spam")
-    csrf = log_in(client, "rufat", "admin")
+    csrf = log_in_admin(client)
     assert post(client, "/api/v1/users/spam", csrf=csrf, method="delete").status_code == 200
     assert find_user("spam") is None
     assert post(client, "/api/v1/users", {"username": "lala", "password": NEW_PASSWORD, "role": "viewer"}, csrf).status_code == 201
@@ -110,7 +112,7 @@ def test_admin_rejects_changes_roles_and_creates_users(client):
 
 
 def test_the_last_admin_and_your_own_account_are_protected(client):
-    csrf = log_in(client, "rufat", "admin")
+    csrf = log_in_admin(client)
     assert "own" in post(client, "/api/v1/users/rufat", csrf=csrf, method="delete").json()["message"]
     assert post(client, "/api/v1/users/rufat", {"role": "viewer"}, csrf, method="patch").status_code == 400
     create_user("second", PASSWORD, "admin")
@@ -126,7 +128,7 @@ def test_only_admins_manage_users(client):
 
 
 def test_removed_or_pending_account_loses_its_session(client):
-    csrf = log_in(client, "rufat", "admin")
+    csrf = log_in_admin(client)
     create_user("temp", PASSWORD, "viewer")
     other = client.__class__(client.app)
     other_csrf = json_login(other, "temp", PASSWORD).json()["csrfToken"]

@@ -1,8 +1,9 @@
 // Mock data rejimi: backend olmadan işləyir. Data backend-in özünün demo scan-larından götürülüb
 // (demo_data/*.json -> real scan -> src/mock/fixtures.json), yəni format real API ilə eynidir.
 import { normalizeName, passwordChecks, USERNAME_RE } from '../lib/auth'
+import { TERMS_VERSION } from '../lib/terms'
 import { ApiError } from './types'
-import type { AdminScan, Api, EvidencePack, Role, ScanJob, ScanResults, SessionInfo, UserAccount } from './types'
+import type { AdminScan, Api, AuditEntry, EvidencePack, Role, ScanJob, ScanResults, SessionInfo, UserAccount } from './types'
 
 let fixtures: ScanResults[] | null = null
 const runtime: ScanResults[] = [] // mock rejimdə "başladılan" scan-lar
@@ -50,11 +51,38 @@ function jobOf(r: ScanResults): ScanJob {
 // qeydiyyat "pending" hesab yaradır, admin təsdiqləyənə qədər həmin hesabla daxil olmaq olmur.
 interface MockAccount extends UserAccount { password: string }
 const accounts: MockAccount[] = [
-  { username: 'demo', role: 'admin', status: 'active', note: '', createdAt: '2026-12-01T09:00:00Z', password: '' },
-  { username: 'aysel', role: 'analyst', status: 'active', note: '', createdAt: '2026-12-02T10:30:00Z', password: '' },
-  { username: 'nihad.soc', role: 'viewer', status: 'pending', note: 'SOC komandası. Nəticələrə baxmaq üçün giriş istəyirəm.', createdAt: '2026-12-05T14:12:00Z', password: 'Mock-Password-1' },
+  { username: 'demo', role: 'admin', status: 'active', note: '', createdAt: '2026-12-01T09:00:00Z', password: '', termsAccepted: true, termsAcceptedAt: '2026-12-01T09:00:00Z' },
+  { username: 'aysel', role: 'analyst', status: 'active', note: '', createdAt: '2026-12-02T10:30:00Z', password: '', termsAccepted: false, termsAcceptedAt: null },
+  { username: 'nihad.soc', role: 'viewer', status: 'pending', note: 'SOC komandası. Nəticələrə baxmaq üçün giriş istəyirəm.', createdAt: '2026-12-05T14:12:00Z', password: 'Mock-Password-1', termsAccepted: true, termsAcceptedAt: '2026-12-05T14:12:00Z' },
 ]
-let current: SessionInfo | null = { username: 'demo', role: 'admin', csrfToken: 'mock' }
+let current: SessionInfo | null = { username: 'demo', role: 'admin', csrfToken: 'mock', termsAccepted: true }
+let adminUntil = 0
+
+// Mock fəaliyyət jurnalı (yaddaşda). Real backend-dəki kimi: şifrə yox, uğursuz girişdə ad yox.
+const log: AuditEntry[] = []
+function record(action: string, username: string, target = '', detail = '', outcome: AuditEntry['outcome'] = 'ok') {
+  log.unshift({ id: log.length + 1, at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), username, action, target, detail, ip: '127.0.0.1', outcome })
+}
+record('LOGIN_OK', 'aysel'); record('SCAN_STARTED', 'aysel', 'northstar.example'); record('LOGIN_FAILED', '', '', '', 'failed')
+record('REGISTER', 'nihad.soc', '', `terms ${TERMS_VERSION}`); record('LOGIN_OK', 'demo')
+
+function sessionOf(username: string, role: Role): SessionInfo {
+  const account = accounts.find((a) => a.username === username)
+  const info: SessionInfo = { username, role, csrfToken: 'mock', termsAccepted: account?.termsAccepted ?? true }
+  if (role === 'admin') {
+    info.pendingCount = accounts.filter((a) => a.status === 'pending').length
+    info.adminUnlockedUntil = adminUntil > Date.now() / 1000 ? adminUntil : null
+  }
+  return info
+}
+
+function requireUnlocked() {
+  requireAdmin()
+  if (adminUntil <= Date.now() / 1000) {
+    window.dispatchEvent(new Event('omicron:admin-locked'))
+    fail(403, 'ADMIN_LOCKED', 'Admin paneli üçün şifrənizi yenidən yazın.')
+  }
+}
 
 const fail = (status: number, code: string, message: string): never => { throw new ApiError(status, code, message) }
 const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z')
@@ -66,23 +94,25 @@ function requireAdmin() {
   if (current?.role !== 'admin') fail(403, 'FORBIDDEN', 'Bu əməliyyat yalnız admin üçündür.')
 }
 
-function newAccount(username: string, password: string, role: Role, status: MockAccount['status'], note = '') {
+function newAccount(username: string, password: string, role: Role, status: MockAccount['status'], note = '', terms = false) {
   const name = normalizeName(username)
   if (!USERNAME_RE.test(name)) fail(400, 'INVALID_USER', 'İstifadəçi adı: 3–32 simvol; kiçik hərf, rəqəm, nöqtə, tire və ya alt xətt.')
   if (!passwordChecks(password).every((c) => c.ok)) fail(400, 'INVALID_USER', 'Şifrə qaydalara uyğun deyil.')
   if (find(name)) fail(400, 'INVALID_USER', 'Bu istifadəçi adı artıq tutulub.')
-  accounts.push({ username: name, role, status, note: note.trim().slice(0, 200), createdAt: stamp(), password })
+  accounts.push({ username: name, role, status, note: note.trim().slice(0, 200), createdAt: stamp(), password, termsAccepted: terms, termsAcceptedAt: terms ? stamp() : null })
 }
 
 export const mockApi: Api = {
   demoDomains: ['northstar.example', 'lumorabank.test', 'selviaclinic.test', 'zirvon.test'],
 
   async session() {
-    return current ?? fail(401, 'LOGIN_REQUIRED', 'Daxil olun.')
+    if (!current) fail(401, 'LOGIN_REQUIRED', 'Daxil olun.')
+    current = sessionOf(current!.username, current!.role)
+    return current
   },
 
   async authState() {
-    return { csrfToken: 'mock', registrationOpen: true, user: current ? { username: current.username, role: current.role } : null }
+    return { csrfToken: 'mock', registrationOpen: true, termsVersion: TERMS_VERSION, user: current ? sessionOf(current.username, current.role) : null }
   },
 
   /** Mock: tanınmayan ad + istənilən şifrə = admin kimi daxil ol (backend-siz demo üçün). */
@@ -91,22 +121,69 @@ export const mockApi: Api = {
     const account = find(username)
     if (account?.status === 'pending') {
       if (account.password === password) fail(403, 'ACCOUNT_PENDING', 'Hesabınız hələ admin təsdiqini gözləyir. Təsdiqdən sonra daxil ola bilərsiniz.')
+      record('LOGIN_FAILED', '', '', '', 'failed')
       fail(401, 'BAD_LOGIN', 'İstifadəçi adı və ya şifrə səhvdir.')
     }
-    current = { username: account?.username ?? (normalizeName(username) || 'demo'), role: account?.role ?? 'admin', csrfToken: 'mock' }
+    const name = account?.username ?? (normalizeName(username) || 'demo')
+    adminUntil = 0
+    current = sessionOf(name, account?.role ?? 'admin')
+    record('LOGIN_OK', name)
   },
 
-  async register(username, password, note) {
+  async register(username, password, note, termsVersion) {
     await wait(400)
-    newAccount(username, password, 'viewer', 'pending', note)
+    if (termsVersion !== TERMS_VERSION) fail(400, 'TERMS_REQUIRED', 'Şərtləri qəbul edin.')
+    newAccount(username, password, 'viewer', 'pending', note, true)
+    record('REGISTER', normalizeName(username), '', `terms ${termsVersion}`)
+  },
+
+  async acceptTerms(termsVersion) {
+    const account = accounts.find((a) => a.username === current?.username)
+    if (account) Object.assign(account, { termsAccepted: true, termsAcceptedAt: stamp() })
+    if (current) current = { ...current, termsAccepted: true }
+    record('TERMS_ACCEPTED', current?.username ?? '', '', `terms ${termsVersion}`)
   },
 
   async logout() {
+    if (current) record('LOGOUT', current.username)
     current = null
+    adminUntil = 0
+  },
+
+  async myActivity() {
+    return log.filter((e) => e.username === current?.username).slice(0, 100)
+  },
+
+  async unlockAdmin(password) {
+    requireAdmin()
+    await wait(250)
+    if (!password) fail(401, 'BAD_PASSWORD', 'Şifrə səhvdir.')
+    adminUntil = Date.now() / 1000 + 15 * 60
+    record('ADMIN_UNLOCK', current!.username, '', '15 min')
+  },
+
+  async lockAdmin() {
+    adminUntil = 0
+  },
+
+  async audit({ reason, note, user, action, q }) {
+    requireUnlocked()
+    await wait(200)
+    if (!log.some((e) => e.action === 'AUDIT_VIEWED' && e.username === current?.username && e.detail.startsWith(reason))) {
+      record('AUDIT_VIEWED', current!.username, '', `${reason} ${note ?? ''}`.trim())
+    }
+    const text = (q ?? '').toLowerCase()
+    return {
+      entries: log.filter((e) => (!user || e.username === user) && (!action || e.action === action)
+        && (!text || `${e.target} ${e.detail} ${e.ip}`.toLowerCase().includes(text))),
+      users: [...new Set(log.map((e) => e.username).filter(Boolean))].sort(),
+      actions: [...new Set(log.map((e) => e.action))].sort(),
+      retentionDays: 90,
+    }
   },
 
   async listUsers() {
-    requireAdmin()
+    requireUnlocked()
     await wait(150)
     return [...accounts]
       .sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending') || a.username.localeCompare(b.username))
@@ -114,27 +191,29 @@ export const mockApi: Api = {
   },
 
   async createUser(username, password, role) {
-    requireAdmin()
+    requireUnlocked()
     newAccount(username, password, role, 'active')
   },
 
   async approveUser(username, role) {
-    requireAdmin()
+    requireUnlocked()
     const account = find(username) ?? fail(404, 'NOT_FOUND', 'Belə istifadəçi yoxdur.')
     if (account.status !== 'pending') fail(400, 'INVALID_CHANGE', 'Bu hesab artıq təsdiqlənib.')
     Object.assign(account, { status: 'active', role })
+    record('USER_APPROVED', current!.username, account.username, `role ${role}`)
   },
 
   async setRole(username, role) {
-    requireAdmin()
+    requireUnlocked()
     const account = find(username) ?? fail(404, 'NOT_FOUND', 'Belə istifadəçi yoxdur.')
     if (account.role === 'admin' && role !== 'admin' && admins() <= 1) fail(400, 'INVALID_CHANGE', 'Ən az bir admin qalmalıdır.')
     if (account.username === current?.username && role !== 'admin') fail(400, 'INVALID_CHANGE', 'Öz admin rolunuzu götürə bilməzsiniz.')
+    record('ROLE_CHANGED', current!.username, account.username, `${account.role} -> ${role}`)
     account.role = role
   },
 
   async adminScans() {
-    requireAdmin()
+    requireUnlocked()
     await wait(200)
     const scans = (await all()).map((r) => adminRow(r, (pending.get(r.scan.id) ?? 0) > Date.now()))
     const count = (status: string) => scans.filter((x) => x.status === status).length
@@ -150,27 +229,29 @@ export const mockApi: Api = {
   },
 
   async deleteScans(ids) {
-    requireAdmin()
+    requireUnlocked()
     const known = new Set((await all()).map((r) => r.scan.id))
     const result = { deleted: [] as string[], running: [] as string[], missing: [] as string[] }
     for (const id of new Set(ids)) {
       if (!known.has(id)) result.missing.push(id)
       else if ((pending.get(id) ?? 0) > Date.now()) result.running.push(id)
-      else { removed.add(id); result.deleted.push(id) }
+      else { removed.add(id); result.deleted.push(id); record('SCAN_DELETED', current!.username, id) }
     }
     return result
   },
 
   async deleteUser(username) {
-    requireAdmin()
+    requireUnlocked()
     const account = find(username) ?? fail(404, 'NOT_FOUND', 'Belə istifadəçi yoxdur.')
     if (account.username === current?.username) fail(400, 'INVALID_CHANGE', 'Öz hesabınızı silə bilməzsiniz.')
     accounts.splice(accounts.indexOf(account), 1)
+    record(account.status === 'pending' ? 'REQUEST_REJECTED' : 'USER_DELETED', current!.username, account.username)
   },
 
-  async listScans() {
+  async listScans(options = {}) {
     await wait(150)
-    return (await all()).map(jobOf)
+    const jobs = (await all()).map(jobOf)
+    return (options.mine ? jobs.filter((j) => j.startedBy === current?.username) : jobs).slice(0, options.limit ?? 20)
   },
 
   async getScan(id) {
@@ -193,7 +274,8 @@ export const mockApi: Api = {
     const id = 'scan-mock' + Math.random().toString(16).slice(2, 8)
     const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z')
     const copy: ScanResults = JSON.parse(JSON.stringify(template))
-    copy.scan = { ...copy.scan, id, createdAt: now, completedAt: now, startedBy: 'demo' }
+    copy.scan = { ...copy.scan, id, createdAt: now, completedAt: now, startedBy: current?.username ?? 'demo' }
+    record('SCAN_STARTED', current?.username ?? 'demo', domain, id)
     if (domain !== template.scan.rootDomain) copy.scan.rootDomain = domain
     runtime.unshift(copy)
     pending.set(id, Date.now() + 2500)

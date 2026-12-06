@@ -73,7 +73,7 @@ export default function Users() {
         <Panel title={<span className="title-count">Aktiv hesablar <span className="count">{active.length}</span></span>}>
           <div className="table-wrap table-wrap--flat">
             <table className="table">
-              <thead><tr><th>İstifadəçi</th><th>Rol</th><th className="hide-sm">Yaradılıb</th><th aria-label="Əməliyyat" /></tr></thead>
+              <thead><tr><th>İstifadəçi</th><th>Rol</th><th className="hide-sm">Şərtlər</th><th className="hide-sm">Yaradılıb</th><th aria-label="Əməliyyat" /></tr></thead>
               <tbody>
                 {active.map((u) => {
                   const self = u.username === user?.username
@@ -89,6 +89,9 @@ export default function Users() {
                           }}>
                           {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                         </select>
+                      </td>
+                      <td className="hide-sm" title={u.termsAcceptedAt ? `Qəbul edib: ${shortTime(u.termsAcceptedAt)}` : 'İlk girişdə qəbul edəcək'}>
+                        {u.termsAccepted ? <Pill t="ok" text="qəbul edib" /> : <Pill t="muted" text="ilk girişdə" />}
                       </td>
                       <td className="mono faint hide-sm">{shortTime(u.createdAt)}</td>
                       <td className="right">

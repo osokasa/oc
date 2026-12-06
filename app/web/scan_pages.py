@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from app.ai.assistant import AssistantError, summarize_scan
 from app.core import database
 from app.core.scan_requests import ScanRequestError, start_scan
+from app.security import audit
 from app.security.sessions import check_csrf, require_role, require_user
 from app.sources.demo_sources import DEMO_FILES
 from app.web import view_helpers
@@ -36,7 +37,7 @@ def create_scan(request: Request, background_tasks: BackgroundTasks, root_domain
     """The scan form was sent: start the scan and open its page."""
     check_csrf(request, csrf)
     try:
-        job = start_scan(user, root_domain, aliases, background_tasks)
+        job = start_scan(user, root_domain, aliases, background_tasks, request)
     except ScanRequestError as problem:
         context = home_context(error=problem.message, typed_domain=root_domain, typed_aliases=aliases)
         return page(request, "home.html", context, problem.status_code)
@@ -80,17 +81,19 @@ def ask_ai(request: Request, scan_id: str, language: str = Form(pattern="^(en|az
         return go("/")
     try:
         database.save_ai_summary(scan_id, summarize_scan(results, language))
+        audit.record(request, "AI_SUMMARY", target=results["scan"]["rootDomain"], detail=scan_id)
     except AssistantError as problem:
         request.session["ai_error"] = problem.message
     return go(f"/scans/{scan_id}")
 
 
 @router.get("/scans/{scan_id}/export/{file_type}")
-def export(scan_id: str, file_type: str, user=Depends(require_user)):
+def export(request: Request, scan_id: str, file_type: str, user=Depends(require_user)):
     """Download the results as JSON or the findings as CSV."""
     results = database.get_results(scan_id)
     if results is None or file_type not in ("json", "csv"):
         return Response("Not found", status_code=404)
+    audit.record(request, "EXPORT", target=results["scan"]["rootDomain"], detail=f"{file_type} {scan_id}")
     name = f"omicron-{results['scan']['rootDomain']}-{scan_id}"
     if file_type == "json":
         return JSONResponse(results, headers={"Content-Disposition": f'attachment; filename="{name}.json"'})

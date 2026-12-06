@@ -48,16 +48,24 @@ def create_user(username, password, role, status="active", note=""):
     )
 
 
-def register_user(username, password, note):
-    """Self-registration: a pending viewer account that an admin must approve."""
+def register_user(username, password, note, terms_version):
+    """Self-registration: a pending viewer account that an admin must approve.
+    The caller has checked that the user accepted this version of the terms of use."""
     if count_users("pending") >= MAX_PENDING:
         raise ValueError("Too many requests are waiting for an admin. Try again later.")
     create_user(username, password, "viewer", status="pending", note=note)
+    accept_terms(username, terms_version)
+
+
+def accept_terms(username, version):
+    """Remember which version of the terms of use the user accepted, and when."""
+    run_sql("UPDATE users SET terms_version = ?, terms_accepted_at = ? WHERE username = ?",
+            (version, to_iso(now_utc()), username.strip().lower()))
 
 
 def find_user(username):
-    """The user row (name, password hash, role, status), or None."""
-    rows = run_sql("SELECT username, password_hash, role, status FROM users WHERE username = ?",
+    """The user row (name, password hash, role, status, accepted terms version), or None."""
+    rows = run_sql("SELECT username, password_hash, role, status, terms_version FROM users WHERE username = ?",
                    (username.strip().lower(),))
     if not rows:
         return None
@@ -77,7 +85,8 @@ def check_login(username, password):
 def list_users():
     """All users without their password hashes; pending requests first."""
     return [dict(row) for row in run_sql(
-        "SELECT username, role, status, note, created_at FROM users ORDER BY status = 'pending' DESC, username")]
+        "SELECT username, role, status, note, created_at, terms_version, terms_accepted_at FROM users "
+        "ORDER BY status = 'pending' DESC, username")]
 
 
 def count_users(status, role=None):

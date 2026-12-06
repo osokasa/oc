@@ -34,8 +34,9 @@ interface AppState {
   setCollapsed: (v: boolean) => void
   lastScanId: string | null
   setLastScanId: (id: string | null) => void
-  /** Admin üçün: təsdiq gözləyən qeydiyyat sorğularının sayı (menyudakı nişan). */
+  /** Admin üçün: təsdiq gözləyən qeydiyyat sorğularının sayı (menyudakı nişan). Sessiyadan gəlir. */
   pendingCount: number
+  /** Sessiyanı səssiz yenilə (nişan, admin kilidi, şərtlər). */
   refreshPending: () => Promise<void>
 }
 
@@ -47,21 +48,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lastScanId, setLastScanIdState] = useState<string | null>(read('omicron.lastScan', '') || null)
   const [user, setUser] = useState<SessionInfo | null>(null)
   const [authChecked, setAuthChecked] = useState(false)
-  const [pendingCount, setPendingCount] = useState(0)
   const api = mock ? mockApi : realApi
-  const isAdmin = user?.role === 'admin'
+  const pendingCount = user?.pendingCount ?? 0
 
   const refreshPending = useCallback(async () => {
-    if (!isAdmin) return setPendingCount(0)
     try {
-      setPendingCount((await api.listUsers()).filter((u) => u.status === 'pending').length)
+      setUser(await api.session())
     } catch {
-      setPendingCount(0)
+      setUser(null)
     }
-  }, [api, isAdmin])
+  }, [api])
 
+  // Admin panelin kilidi bağlananda (vaxt bitib) API 403 ADMIN_LOCKED qaytarır: sessiyanı yenilə, kilid ekranı çıxsın
   useEffect(() => {
-    void refreshPending()
+    const onLocked = () => void refreshPending()
+    window.addEventListener('omicron:admin-locked', onLocked)
+    return () => window.removeEventListener('omicron:admin-locked', onLocked)
   }, [refreshPending])
 
   const refreshSession = useCallback(async () => {

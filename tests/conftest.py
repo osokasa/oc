@@ -57,6 +57,14 @@ def log_in(client, username, role):
     return client.get("/api/v1/session").json()["csrfToken"]
 
 
+def log_in_admin(client, username="rufat"):
+    """An admin who also typed the password again for the admin panel. Returns the CSRF token."""
+    csrf = log_in(client, username, "admin")
+    response = client.post("/api/v1/admin/unlock", json={"password": PASSWORD}, headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 200, response.text
+    return csrf
+
+
 def start_demo_scan(client, csrf, domain="northstar.example"):
     """Start a scan through the API and return its id. The test client waits for the background scan."""
     response = client.post("/api/v1/scans", json={"rootDomain": domain}, headers={"X-CSRF-Token": csrf})

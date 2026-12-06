@@ -10,6 +10,12 @@ export interface SessionInfo {
   username: string
   role: Role
   csrfToken: string
+  /** Şərtlərin hazırkı versiyasını qəbul edibmi (admin yaradan hesablar ilk girişdə qəbul edir). */
+  termsAccepted: boolean
+  /** Yalnız admin: təsdiq gözləyən qeydiyyatlar. */
+  pendingCount?: number
+  /** Yalnız admin: admin panel bu vaxta qədər açıqdır (unix saniyə), bağlıdırsa null. */
+  adminUnlockedUntil?: number | null
 }
 
 export type AccountStatus = 'active' | 'pending'
@@ -18,7 +24,29 @@ export type AccountStatus = 'active' | 'pending'
 export interface AuthState {
   csrfToken: string
   registrationOpen: boolean
-  user: { username: string; role: Role } | null
+  termsVersion: string
+  user: Omit<SessionInfo, 'csrfToken'> | null
+}
+
+/** Fəaliyyət jurnalının bir qeydi (app/security/audit.py). Şifrə heç vaxt yazılmır. */
+export interface AuditEntry {
+  id: number
+  at: string
+  username: string
+  action: string
+  target: string
+  detail: string
+  ip: string
+  outcome: 'ok' | 'failed' | 'denied'
+}
+
+export type AuditReason = 'SECURITY_INCIDENT' | 'ABUSE_SUSPECTED' | 'USER_REQUEST' | 'LEGAL_REQUEST' | 'SECURITY_REVIEW'
+
+export interface AuditList {
+  entries: AuditEntry[]
+  users: string[]
+  actions: string[]
+  retentionDays: number
 }
 
 /** GET /api/v1/users (yalnız admin). Şifrə hash-i heç vaxt gəlmir. */
@@ -28,6 +56,8 @@ export interface UserAccount {
   status: AccountStatus
   note: string
   createdAt: string
+  termsAccepted: boolean
+  termsAcceptedAt: string | null
 }
 
 /** GET /api/v1/admin/scans: bir sətir. Hələ işləyən scan-da saylar 0, maxRisk null olur. */
@@ -279,9 +309,14 @@ export interface Api {
   session(): Promise<SessionInfo>
   authState(): Promise<AuthState>
   login(username: string, password: string): Promise<void>
-  /** Hesab "pending" yaranır: admin təsdiqləyənə qədər daxil olmaq olmur. */
-  register(username: string, password: string, note: string): Promise<void>
+  /** Hesab "pending" yaranır: admin təsdiqləyənə qədər daxil olmaq olmur. termsVersion = oxunan şərtlərin versiyası. */
+  register(username: string, password: string, note: string, termsVersion: string): Promise<void>
+  acceptTerms(termsVersion: string): Promise<void>
   logout(): Promise<void>
+  myActivity(): Promise<AuditEntry[]>
+  unlockAdmin(password: string): Promise<void>
+  lockAdmin(): Promise<void>
+  audit(params: { reason: AuditReason; note?: string; user?: string; action?: string; q?: string }): Promise<AuditList>
   listUsers(): Promise<UserAccount[]>
   createUser(username: string, password: string, role: Role): Promise<void>
   approveUser(username: string, role: Role): Promise<void>
@@ -289,7 +324,8 @@ export interface Api {
   deleteUser(username: string): Promise<void>
   adminScans(): Promise<AdminScanList>
   deleteScans(ids: string[]): Promise<DeleteScansResult>
-  listScans(): Promise<ScanJob[]>
+  /** mine: yalnız bu istifadəçinin scan-ları (soldakı tarixçə). */
+  listScans(options?: { mine?: boolean; limit?: number }): Promise<ScanJob[]>
   getScan(id: string): Promise<ScanJob>
   getResults(id: string): Promise<ScanResults>
   startScan(rootDomain: string, aliases: string, modules: ScanModule[]): Promise<ScanJob>

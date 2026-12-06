@@ -4,8 +4,8 @@
 import { azMessage } from '../lib/auth'
 import { ApiError } from './types'
 import type {
-  AdminScanList, AiSummary, Api, AuthState, ChatMessage, DeleteScansResult, EvidencePack, ScanJob, ScanResults, SessionInfo,
-  UserAccount,
+  AdminScanList, AiSummary, Api, AuditEntry, AuditList, AuthState, ChatMessage, DeleteScansResult, EvidencePack, ScanJob,
+  ScanResults, SessionInfo, UserAccount,
 } from './types'
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
@@ -39,6 +39,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       throw new ApiError(0, 'BACKEND_DOWN', 'Backend-ə qoşulmaq olmadı. Backend işləyir? (python run.py)')
     }
     const code = err.code ?? `HTTP_${response.status}`
+    // Admin panelin kilidi vaxt bitəndə bağlanıb: AppContext sessiyanı yeniləyir və kilid ekranı çıxır
+    if (code === 'ADMIN_LOCKED') window.dispatchEvent(new Event('omicron:admin-locked'))
     throw new ApiError(response.status, code, azMessage(code, err.message ?? `Server HTTP ${response.status} qaytardı.`))
   }
   return body as T
@@ -69,9 +71,18 @@ export const realApi: Api = {
     csrfToken = data.csrfToken
   },
 
-  async register(username, password, note) {
+  async register(username, password, note, termsVersion) {
     await realApi.authState()
-    await request('/auth/register', post({ username, password, note }))
+    await request('/auth/register', post({ username, password, note, acceptTerms: true, termsVersion }))
+  },
+
+  acceptTerms: async (termsVersion) => { await request('/auth/accept-terms', post({ termsVersion })) },
+  myActivity: () => request<AuditEntry[]>('/me/activity'),
+  unlockAdmin: async (password) => { await request('/admin/unlock', post({ password })) },
+  lockAdmin: async () => { await request('/admin/lock', post()) },
+  audit: (params) => {
+    const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][])
+    return request<AuditList>(`/admin/audit?${query}`)
   },
 
   async logout() {
@@ -87,7 +98,7 @@ export const realApi: Api = {
   adminScans: () => request<AdminScanList>('/admin/scans'),
   deleteScans: (ids) => request<DeleteScansResult>('/admin/scans/delete', post({ ids })),
 
-  listScans: () => request<ScanJob[]>('/scans'),
+  listScans: (options = {}) => request<ScanJob[]>(`/scans?mine=${options.mine ? 'true' : 'false'}&limit=${options.limit ?? 20}`),
   getScan: (id) => request<ScanJob>(`/scans/${encodeURIComponent(id)}`),
   getResults: (id) => request<ScanResults>(`/scans/${encodeURIComponent(id)}/results`),
 

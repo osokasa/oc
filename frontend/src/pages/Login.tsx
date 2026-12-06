@@ -4,10 +4,12 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock, FileCheck2, Radar, ShieldCheck } from 'lucide-react'
 import type { ApiError } from '../api/types'
 import { PasswordInput, PasswordRules } from '../components/AuthFields'
-import { Notice, Spinner } from '../components/ui'
+import { TermsConsent, TermsContent } from '../components/Terms'
+import { Drawer, Notice, Spinner } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../hooks/useAsync'
 import { normalizeName, NOTE_MAX, passwordOk, USERNAME_RE } from '../lib/auth'
+import { TERMS_VERSION } from '../lib/terms'
 
 const LOGO = `${import.meta.env.BASE_URL}logo-full.png`
 
@@ -65,6 +67,7 @@ export default function Login() {
             ) : (
               <button type="button" className="link-btn" onClick={() => setMock(true)}>Backend yoxdur? Mock data ilə bax →</button>
             )}
+            <Link to="/terms" className="link-btn">İstifadə şərtləri və fəaliyyət jurnalı</Link>
           </div>
         </div>
       </main>
@@ -126,11 +129,13 @@ function RegisterForm() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [sentAs, setSentAs] = useState<string | null>(null)
+  const [agreed, setAgreed] = useState(false)
+  const [termsOpen, setTermsOpen] = useState(false)
 
   const name = normalizeName(username)
   const nameOk = USERNAME_RE.test(name)
   const match = confirm.length > 0 && confirm === password
-  const ready = nameOk && passwordOk(password) && match
+  const ready = nameOk && passwordOk(password) && match && agreed
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -138,7 +143,7 @@ function RegisterForm() {
     setBusy(true)
     setError(null)
     try {
-      await api.register(name, password, note)
+      await api.register(name, password, note, TERMS_VERSION)
       setSentAs(name)
     } catch (err) {
       setError((err as Error).message)
@@ -183,9 +188,14 @@ function RegisterForm() {
           placeholder="Məs: SOC komandası, nəticələrə baxmaq üçün" />
         <span className="field__hint">Admin bunu təsdiq edərkən görür · {note.length}/{NOTE_MAX}</span>
       </label>
+      <TermsConsent checked={agreed} onChange={setAgreed} onOpen={() => setTermsOpen(true)} />
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="btn btn--primary btn--lg" disabled={busy || !ready}>{busy ? <Spinner /> : 'Sorğu göndər'}</button>
       <p className="faint small center">Hesabınız var? <Link to="/login" replace className="text-link">Daxil olun</Link></p>
+      <Drawer open={termsOpen} onClose={() => setTermsOpen(false)} title="İstifadə şərtləri və fəaliyyət jurnalı">
+        <TermsContent />
+        <button type="button" className="btn btn--primary" onClick={() => { setAgreed(true); setTermsOpen(false) }}>Oxudum, qəbul edirəm</button>
+      </Drawer>
     </form>
   )
 }

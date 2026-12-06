@@ -1,14 +1,19 @@
 import { useNavigate } from 'react-router-dom'
-import { LogOut, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { FileText, LogOut, ShieldCheck } from 'lucide-react'
 import { Panel, Pill } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../hooks/useAsync'
 import { ROLE_HINT, ROLE_LABEL, ROLES } from '../lib/auth'
+import { actionLabel, OUTCOME } from '../lib/audit'
+import { shortTime } from '../lib/format'
+import { TERMS_VERSION } from '../lib/terms'
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || '(eyni origin / Vite proxy)'
 
 export default function Settings() {
-  const { user, mock, setMock, collapsed, setCollapsed, signOut } = useApp()
+  const { api, user, mock, setMock, collapsed, setCollapsed, signOut } = useApp()
+  const activity = useAsync(() => api.myActivity(), [api, user?.username])
   const navigate = useNavigate()
   const health = useAsync(async () => {
     const res = await fetch(`${(import.meta.env.VITE_API_BASE as string | undefined) ?? ''}/api/v1/health`)
@@ -46,6 +51,22 @@ export default function Settings() {
             <div><h4>Yığılmış menyu</h4><p>Sol menyu yalnız ikonları göstərsin.</p></div>
             <button className={`switch ${collapsed ? 'is-on' : ''}`} onClick={() => setCollapsed(!collapsed)} aria-pressed={collapsed} aria-label="Yığılmış menyu" />
           </div>
+        </Panel>
+
+        <Panel title="Mənim fəaliyyətim" hint="Jurnalda sizin barənizdə yazılanlar (son 20). Admin bunlara yalnız zəruri hallarda baxır."
+          action={<Link to="/terms" className="btn btn--sm btn--ghost"><FileText size={14} />Şərtlər</Link>}>
+          {activity.error && <p className="form-error">{activity.error.message}</p>}
+          <ul className="activity">
+            {(activity.data ?? []).slice(0, 20).map((e) => (
+              <li key={e.id}>
+                <span className="mono faint">{shortTime(e.at)}</span>
+                <span>{actionLabel(e.action)}{e.target && <span className="mono faint"> · {e.target}</span>}</span>
+                {e.outcome !== 'ok' ? <Pill t={OUTCOME[e.outcome].tone} text={OUTCOME[e.outcome].text} /> : <span className="mono faint small">{e.ip}</span>}
+              </li>
+            ))}
+            {activity.data?.length === 0 && <li className="faint">Hələ qeyd yoxdur.</li>}
+          </ul>
+          <p className="faint small" style={{ marginTop: 10 }}>Qəbul etdiyiniz şərtlər: versiya {TERMS_VERSION}</p>
         </Panel>
 
         <Panel title="Haqqında">
