@@ -126,6 +126,11 @@ Frontend-in quruluşu, mock data və AI chat-ın qoşulması: [frontend/README.m
   checked against certificate logs and threat feeds (OTX, URLhaus, Pulsedive, VirusTotal)
 - **Our own domain in threat feeds** (URLhaus, Pulsedive)
 - **Risk ranking you can explain**: every score is a sum of named rules ([docs/RISK_RULES.md](docs/RISK_RULES.md))
+- **Decision layer** ([docs/DECISION_MODEL.md](docs/DECISION_MODEL.md)): from "what did we find?" to "what do I do first?"
+  - a decision queue (risk >= 40) and a risk index (weighted top 5), no second score
+  - **T·E·C·K**: every finding read in four lines: Threat, Exposure, Confidence, Criticality
+  - **Gözətçi**: findings joined into attack paths (phishing, exploited CVE, data exposure, initial access ...)
+  - **Evidence pack**: one finding as a JSON file sealed with SHA-256, for a takedown request
 - **Change alerts**: new host, new port, changed version, new certificate, HSTS on/off, lookalike got evidence ...
 - **Data quality notes**: duplicates merged, internal-scan data ignored, broken timestamps caught
 - **Approved alias domains**: other official domains of the company count as ours, never as lookalikes
@@ -183,7 +188,7 @@ https://github.com/projectdiscovery/subfinder/releases, then put it on the PATH 
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                 # 186 tests, no real API is called
+python -m pytest                 # 202 tests, no real API is called
 pip-audit -r requirements.txt    # known vulnerabilities in our dependencies
 bandit -r app scripts run.py     # static security check of our code
 ```
@@ -215,7 +220,7 @@ run.py           starts the server
 ## Docs
 
 - [Architecture](docs/ARCHITECTURE.md) and [API](docs/API.md)
-- [Data sources](docs/DATA_SOURCES.md), [Risk rules](docs/RISK_RULES.md), [Change rules](docs/CHANGE_RULES.md), [Lookalike rules](docs/LOOKALIKE_RULES.md)
+- [Data sources](docs/DATA_SOURCES.md), [Risk rules](docs/RISK_RULES.md), [Decision model](docs/DECISION_MODEL.md), [Change rules](docs/CHANGE_RULES.md), [Lookalike rules](docs/LOOKALIKE_RULES.md)
 - [Security checklist](docs/SECURITY_CHECKLIST.md), [Threat model](docs/THREAT_MODEL.md), [QA report](docs/QA_TEST_REPORT.md)
 
 ## Team

@@ -2,7 +2,7 @@
 // Dev rejimdə Vite /api, /login, /logout, /scans/*/export sorğularını backend-ə proxy edir (vite.config.ts),
 // ona görə hər şey eyni origin-dən gəlir və cookie problemi olmur.
 import { ApiError } from './types'
-import type { AiSummary, Api, ChatMessage, ScanJob, ScanResults, SessionInfo } from './types'
+import type { AiSummary, Api, ChatMessage, EvidencePack, ScanJob, ScanResults, SessionInfo } from './types'
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 const API = `${BASE}/api/v1`
@@ -105,4 +105,7 @@ export const realApi: Api = {
   },
 
   exportUrl: (id, type) => `${BASE}/scans/${encodeURIComponent(id)}/export/${type}`,
+
+  evidencePack: (scanId, findingId) =>
+    request<EvidencePack>(`/scans/${encodeURIComponent(scanId)}/findings/${encodeURIComponent(findingId)}/evidence-pack`),
 }

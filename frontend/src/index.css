@@ -369,9 +369,49 @@ dl.meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .switch.is-on { background: var(--orange); border-color: var(--orange); }
 .switch.is-on::after { left: 21px; background: #000; }
 
+
+/* ---------- Qərar qatı: huni, Gözətçi, T·E·C·K ---------- */
+.funnel ol { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.funnel li { flex: 1 1 70px; min-width: 70px; padding: 10px 10px 8px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; position: relative; }
+.funnel li strong { font-size: 22px; letter-spacing: -0.03em; line-height: 1.1; font-family: var(--mono); font-weight: 600; }
+.funnel li span { font-size: 11.5px; color: var(--text-3); }
+.funnel li.funnel__end { background: var(--orange); border-color: var(--orange); color: #000; }
+.funnel li.funnel__end span { color: rgba(0,0,0,0.7); }
+
+.chains { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.chain { border: 1px solid var(--border); border-radius: 16px; padding: 16px; background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.chain__head { display: flex; gap: 12px; align-items: center; }
+.chain__kind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--orange); font-weight: 700; }
+.chain__title { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.chain__story { color: var(--text-2); font-size: 13px; }
+.path { list-style: none; margin: 0; padding: 0; counter-reset: step; display: flex; flex-direction: column; }
+.path li { counter-increment: step; position: relative; padding: 0 0 12px 32px; font-size: 13px; overflow-wrap: anywhere; }
+.path li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--surface-3); border: 1px solid var(--border-strong); font-size: 11px; font-family: var(--mono); display: grid; place-items: center; color: var(--text-2); }
+.path li::after { content: ''; position: absolute; left: 10px; top: 21px; bottom: 1px; width: 1px; background: var(--border-strong); }
+.path li:last-child { padding-bottom: 0; }
+.path li:last-child::after { display: none; }
+.path li:last-child::before { background: var(--orange); border-color: var(--orange); color: #000; }
+.chain__action { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--orange-soft); border-left: 3px solid var(--orange); }
+.chain__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+
+.teck { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.teck li { display: flex; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.teck__key { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: #000; border: 1.5px solid var(--orange); color: var(--orange); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+.teck__body { flex: 1; min-width: 0; }
+.teck__head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.teck__body p { font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+.level { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-size: 11px; color: var(--text-3); }
+.level i { width: 6px; height: 12px; border-radius: 2px; background: var(--surface-3); }
+.level i.on { background: var(--orange); }
+.level--good i.on { background: var(--cyan); }
+.level span { margin-left: 4px; }
+.evpack { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.evpack svg { vertical-align: -2px; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
   .grid-main { grid-template-columns: 1fr; }
+  .chains { grid-template-columns: 1fr; }
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
@@ -387,6 +427,7 @@ dl.meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .icon-btn.topbar__menu { display: grid; }
   .content { padding: 18px 14px 110px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .chains { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .flag { height: 30px; padding: 0 10px; font-size: 11px; }

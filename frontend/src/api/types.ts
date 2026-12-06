@@ -163,6 +163,51 @@ export interface ScanResults {
   findings: Finding[]
   alerts: Alert[]
   notes: string[]
+  /** Qərar qatı: backend oxuma zamanı hesablayır (docs/DECISION_MODEL.md). Yeni bal yaratmır. */
+  decision: Decision
+}
+
+// ---------- Qərar qatı: növbə, risk indeksi, T·E·C·K, Gözətçi ----------
+
+export type Level = 'high' | 'medium' | 'low'
+
+export interface TeckLine {
+  key: 'T' | 'E' | 'C' | 'K'
+  level: Level
+  text: string
+  ruleId?: string | null
+}
+
+export type ChainKind = 'PHISHING' | 'EXPLOITED_CVE' | 'DATA_EXPOSURE' | 'INITIAL_ACCESS' | 'FORGOTTEN' | 'REPUTATION'
+
+export interface Chain {
+  id: string
+  kind: ChainKind
+  title: string
+  narrative: string
+  riskScore: number // aparıcı tapıntının balı, yeni rəqəm deyil
+  severity: Severity
+  steps: string[]
+  action: string
+  leadFindingId: string
+  findingIds: string[]
+}
+
+export interface Decision {
+  threshold: number
+  riskIndex: number
+  queue: string[]
+  hiddenCount: number
+  funnel: { assets: number; services: number; certificates: number; lookalikeNames: number; findings: number; decisions: number }
+  chains: Chain[]
+  teck: Record<string, TeckLine[]>
+}
+
+/** Bir tapıntının sübut paketi (SHA-256 möhürü ilə). */
+export interface EvidencePack {
+  finding: { id: string; target: string }
+  seal: { algorithm: 'SHA-256'; value: string; covers: string }
+  [key: string]: unknown
 }
 
 export interface AiSummary {
@@ -188,6 +233,7 @@ export interface Api {
   aiSummary(id: string, language: 'en' | 'az'): Promise<AiSummary>
   chat(messages: ChatMessage[], scanId: string | null): Promise<string>
   exportUrl(id: string, type: 'json' | 'csv'): string | null
+  evidencePack(scanId: string, findingId: string): Promise<EvidencePack>
   demoDomains: string[]
 }
 

@@ -5,7 +5,8 @@ GET  /api/v1/session                  who am I, and my CSRF token for POST reque
 POST /api/v1/scans                    start a scan (analyst, admin)
 GET  /api/v1/scans                    recent scans
 GET  /api/v1/scans/{id}               scan status: RUNNING, COMPLETED, PARTIAL or FAILED
-GET  /api/v1/scans/{id}/results       everything the dashboard shows
+GET  /api/v1/scans/{id}/results       everything the dashboard shows, plus the decision layer
+GET  /api/v1/scans/{id}/findings/{fid}/evidence-pack   one finding, sealed with SHA-256 (download)
 POST /api/v1/scans/{id}/ai-summary    AI action plan (analyst, admin)
 POST requests must send the header X-CSRF-Token.
 """
@@ -14,7 +15,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.ai.assistant import AssistantError, summarize_scan
+import re
+
 from app.core import database
+from app.core.decision import decision_view, evidence_pack
 from app.core.scan_requests import ScanRequestError, start_scan
 from app.security.sessions import check_csrf, csrf_token, require_role, require_user
 
@@ -82,11 +86,23 @@ def get_scan(scan_id: str, user=Depends(require_user)):
 
 @router.get("/scans/{scan_id}/results")
 def get_results(scan_id: str, user=Depends(require_user)):
-    """All results of one finished scan."""
+    """All results of one finished scan, with the decision layer (docs/DECISION_MODEL.md)."""
     results = database.get_results(scan_id)
     if results is None:
         return error(404, "NOT_FOUND", "This scan has no results yet.")
+    results["decision"] = decision_view(results)
     return results
+
+
+@router.get("/scans/{scan_id}/findings/{finding_id}/evidence-pack")
+def get_evidence_pack(scan_id: str, finding_id: str, user=Depends(require_user)):
+    """One finding with its evidence and a SHA-256 seal, as a file for a takedown request."""
+    results = database.get_results(scan_id)
+    pack = evidence_pack(results, finding_id) if results else None
+    if pack is None:
+        return error(404, "NOT_FOUND", "Finding not found.")
+    name = re.sub(r"[^a-z0-9.-]+", "-", pack["finding"]["target"].lower()).strip("-")[:60] or "finding"
+    return JSONResponse(pack, headers={"Content-Disposition": f'attachment; filename="omicron-evidence-{name}.json"'})
 
 
 @router.post("/scans/{scan_id}/ai-summary")

@@ -10,18 +10,28 @@ export default function Findings() {
   const [q, setQ] = useState('')
   const [sev, setSev] = useState<Severity | 'all'>('all')
   const [cat, setCat] = useState('all')
+  const [view, setView] = useState<'queue' | 'noise' | 'all'>('queue')
+  const queue = useMemo(() => new Set(r.decision.queue), [r.decision.queue])
   const [open, setOpen] = useState<Finding | null>(null)
   const counts = bySeverity(r.findings)
   const cats = countBy(r.findings, (f) => f.category)
 
   const rows = useMemo(() => r.findings.filter((f) =>
+    (view === 'all' || (view === 'queue') === queue.has(f.id)) &&
     (sev === 'all' || f.severity === sev) && (cat === 'all' || f.category === cat) &&
-    matches(q, f.title, f.target, f.category, f.reasons)), [r.findings, q, sev, cat])
+    matches(q, f.title, f.target, f.category, f.reasons)), [r.findings, q, sev, cat, view, queue])
 
   return (
     <>
       <div className="page-head">
-        <div><h2>Tapıntılar</h2><p>Riskə görə sıralanıb. Birini açın: bal verən hər qayda, sübutlar və nə etməli.</p></div>
+        <div><h2>Tapıntılar</h2><p>Riskə görə sıralanıb. Birini açın: T·E·C·K izahı, bal verən hər qayda, sübutlar, nə etməli və sübut paketi.</p></div>
+      </div>
+      <div className="toolbar">
+        <Seg<'queue' | 'noise' | 'all'> value={view} onChange={setView} options={[
+          { value: 'queue', label: 'Qərar növbəsi', n: r.decision.queue.length },
+          { value: 'noise', label: 'Səs-küy', n: r.decision.hiddenCount },
+          { value: 'all', label: 'Hamısı', n: r.findings.length },
+        ]} />
       </div>
       <div className="toolbar">
         <SearchInput value={q} onChange={setQ} placeholder="Başlıq, hədəf axtar" />
@@ -38,7 +48,7 @@ export default function Findings() {
         rows={rows}
         onRowClick={setOpen}
         initialSort={{ key: 'risk', dir: -1 }}
-        empty="Bu filtrə uyğun tapıntı yoxdur."
+        empty={view === 'noise' ? `Risk ${r.decision.threshold}-dan aşağı tapıntı yoxdur.` : 'Bu filtrə uyğun tapıntı yoxdur.'}
         columns={[
           { key: 'risk', header: 'Risk', render: (f) => <Risk score={f.riskScore} severity={f.severity} />, sort: (f) => f.riskScore, width: 70 },
           { key: 't', header: 'Tapıntı', render: (f) => <><div style={{ fontWeight: 500 }}>{f.title}</div><div className="sub mono">{f.target}</div></>, sort: (f) => f.title },

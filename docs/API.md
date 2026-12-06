@@ -13,7 +13,8 @@ token from `GET /session`. Every error has the same shape: `{"code": "...", "mes
 | POST | `/scans` | analyst, admin | start a scan. Body: `{"rootDomain": "example.com", "aliases": "example-pay.com", "mode": "PASSIVE"}`. Answers 202 with the job (`RUNNING`). |
 | GET | `/scans` | logged in | the 20 most recent scans |
 | GET | `/scans/{id}` | logged in | the job: `RUNNING`, `COMPLETED`, `PARTIAL` or `FAILED` |
-| GET | `/scans/{id}/results` | logged in | everything the dashboard shows |
+| GET | `/scans/{id}/results` | logged in | everything the dashboard shows, plus `decision` ([DECISION_MODEL.md](DECISION_MODEL.md)) |
+| GET | `/scans/{id}/findings/{findingId}/evidence-pack` | logged in | one finding as a JSON file with a SHA-256 seal (takedown request, ticket) |
 | POST | `/scans/{id}/ai-summary` | analyst, admin | body `{"language": "en"}` or `"az"`: AI action plan (Groq) |
 
 ## Errors
@@ -26,7 +27,7 @@ token from `GET /session`. Every error has the same shape: `{"code": "...", "mes
 | 401 | `LOGIN_REQUIRED` | no session |
 | 403 | `FORBIDDEN` | the role may not do this, or the CSRF token is missing |
 | 403 | `OUT_OF_SCOPE` | an analyst asked for a domain that is not in `SCOPE_ALLOWLIST` |
-| 404 | `NOT_FOUND` | unknown scan |
+| 404 | `NOT_FOUND` | unknown scan or finding |
 | 409 | `SCAN_IN_PROGRESS` | this domain is already being scanned |
 | 429 | `RATE_LIMITED` | more than 10 scans in 10 minutes |
 | 502 / 503 | `AI_FAILED`, `AI_NOT_CONFIGURED` | AI summary only |
@@ -44,6 +45,15 @@ lookalikes        candidates with status UNVERIFIED / EXISTS / REPORTED and risk
 findings          sorted by risk, each with ruleHits, reasons, evidence, recommendedAction, limitations
 alerts            changes since the previous scan
 notes             data quality notes
+decision          computed on read, adds no score (docs/DECISION_MODEL.md):
+  threshold         40: findings at or above it need a decision
+  riskIndex         weighted average of the top 5 risk scores (5, 4, 3, 2, 1)
+  queue             ids of the findings that need a decision, highest risk first
+  hiddenCount       findings below the threshold (counted, not deleted)
+  funnel            assets, services, certificates, lookalikeNames, findings, decisions
+  chains            Gözətçi attack paths: kind, title, narrative, riskScore (of the lead finding),
+                    severity, steps, action, leadFindingId, findingIds  (at most 4)
+  teck              {findingId: [T, E, C, K]}, each {key, level: high|medium|low, text} (T also has ruleId)
 ```
 
 The web pages (`app/web/pages.py`) use the same functions directly, and the same checks

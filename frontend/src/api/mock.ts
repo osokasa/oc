@@ -1,7 +1,7 @@
 // Mock data rejimi: backend olmadan işləyir. Data backend-in özünün demo scan-larından götürülüb
 // (demo_data/*.json -> real scan -> src/mock/fixtures.json), yəni format real API ilə eynidir.
 import { ApiError } from './types'
-import type { Api, ScanJob, ScanResults } from './types'
+import type { Api, EvidencePack, ScanJob, ScanResults } from './types'
 
 let fixtures: ScanResults[] | null = null
 const runtime: ScanResults[] = [] // mock rejimdə "başladılan" scan-lar
@@ -85,4 +85,43 @@ export const mockApi: Api = {
   },
 
   exportUrl: () => null,
+
+  /** Backend-dəki app/core/decision.py -> evidence_pack ilə eyni quruluş və eyni möhür qaydası. */
+  async evidencePack(scanId, findingId) {
+    const r = (await all()).find((x) => x.scan.id === scanId)
+    const f = r?.findings.find((x) => x.id === findingId)
+    if (!r || !f) throw new ApiError(404, 'NOT_FOUND', 'Finding not found.')
+    const pick = <T extends object>(obj: T | undefined, keys: string[]) =>
+      obj ? Object.fromEntries(keys.map((k) => [k, (obj as Record<string, unknown>)[k] ?? null])) : null
+    const like = r.lookalikes.find((l) => l.id === f.lookalikeId)
+    const [host, port] = [f.target.slice(0, f.target.lastIndexOf(':')), f.target.slice(f.target.lastIndexOf(':') + 1)]
+    const svc = f.category === 'EXPOSED_SERVICE' ? r.services.find((s) => s.hostname === host && String(s.port) === port) : undefined
+    const content = {
+      product: 'Omicron', kind: 'evidence-pack', version: 1,
+      generatedAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+      scan: pick(r.scan, ['id', 'rootDomain', 'mode', 'dataOrigin', 'createdAt', 'completedAt']),
+      finding: pick(f, ['id', 'title', 'category', 'riskScore', 'severity', 'confidence', 'confidenceScore', 'status', 'target',
+        'ruleHits', 'reasons', 'evidence', 'recommendedAction', 'limitations', 'firstSeenAt', 'lastSeenAt']),
+      teck: r.decision.teck[f.id] ?? [],
+      attackPaths: r.decision.chains.filter((c) => c.findingIds.includes(f.id)).map((c) => c.title),
+      lookalike: pick(like, ['domain', 'displayDomain', 'matchedDomain', 'techniques', 'similarity', 'signals', 'mixedScript',
+        'candidateStatus', 'existsBecause', 'reportedBy', 'evidence']),
+      service: pick(svc, ['hostname', 'ip', 'port', 'protocol', 'serviceName', 'product', 'context', 'vulnerabilities',
+        'exploitedCves', 'providers', 'observedAt', 'retrievedAt']),
+    }
+    const bytes = new TextEncoder().encode(canonicalJson(content))
+    const digest = await crypto.subtle.digest('SHA-256', bytes)
+    const value = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+    return { ...content, seal: { algorithm: 'SHA-256', value, covers: "every field except 'seal', as JSON with sorted keys, no spaces, UTF-8" } } as unknown as EvidencePack
+  },
+}
+
+/** Açarları sıralanmış, boşluqsuz JSON (Python: json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False)). */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+  if (value && typeof value === 'object') {
+    const obj = value as Record<string, unknown>
+    return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`
+  }
+  return JSON.stringify(value ?? null)
 }
